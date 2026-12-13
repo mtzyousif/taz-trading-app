@@ -715,6 +715,7 @@ function chartWindow() {
 function resetChartView(redraw) {
   chartView.bars = CHART_DEFAULT_BARS;
   chartView.offset = 0;
+  hoverIndex = null;
   if (redraw !== false) { drawChart(); updateZoomUi(); }
 }
 
@@ -722,27 +723,53 @@ function setChartView(bars, offset) {
   if (!Number.isFinite(bars) || !Number.isFinite(offset)) return;
   chartView.bars = Math.max(CHART_MIN_BARS, Math.round(bars));
   chartView.offset = Math.max(0, Math.round(offset));
+  hoverIndex = null;
   drawChart();
   updateZoomUi();
 }
 
-function zoomBy(factor) {
+/* Zoom keeps the candle under the anchor still instead of always pulling towards
+   the middle of the window: anchorRatio 0 is the oldest visible bar, 1 the newest.
+   Pinch passes the position between the fingers, the buttons use the newest edge,
+   so zooming in on live data shows the recent range rather than a frozen scale. */
+function zoomToBars(nextBars, anchorRatio) {
   const w = chartWindow();
-  if (!w.n) return;
-  const nextBars = Math.max(CHART_MIN_BARS, Math.min(w.n, Math.round(w.bars * factor)));
-  const center = w.start + w.bars / 2;
-  let newEnd = Math.round(center + nextBars / 2);
-  newEnd = Math.max(nextBars, Math.min(w.n, newEnd));
-  setChartView(nextBars, w.n - newEnd);
+  if (!w.n || !Number.isFinite(nextBars)) return;
+  const ratio = Number.isFinite(anchorRatio) ? Math.max(0, Math.min(1, anchorRatio)) : 1;
+  const bars = Math.max(CHART_MIN_BARS, Math.min(w.n, Math.round(nextBars)));
+  const anchorIdx = w.start + ratio * w.bars;
+  let newStart = Math.round(anchorIdx - ratio * bars);
+  newStart = Math.max(0, Math.min(w.n - bars, newStart));
+  setChartView(bars, w.n - (newStart + bars));
+}
+
+function zoomBy(factor, anchorRatio) {
+  const w = chartWindow();
+  if (!w.n || !Number.isFinite(factor)) return;
+  zoomToBars(w.bars * factor, anchorRatio);
+}
+
+/* Where a screen x sits inside the plot: 0 at the oldest bar, 1 at the newest. */
+function anchorRatioAt(clientX) {
+  if (!lastPlot) return 1;
+  const rect = canvas.getBoundingClientRect();
+  const borderX = Math.max((rect.width - canvas.clientWidth) / 2, 0);
+  const rel = clientX - rect.left - borderX - lastPlot.padL;
+  if (!Number.isFinite(rel) || lastPlot.plotW <= 0) return 1;
+  return Math.max(0, Math.min(1, rel / lastPlot.plotW));
 }
 
 function panByBars(delta) {
   if (!Number.isFinite(delta) || !delta) return;
   const w = chartWindow();
   const maxOffset = Math.max(0, w.n - w.bars);
-  const next = Math.max(0, Math.min(maxOffset, w.offset + delta));
-  if (next === w.offset) return;
+  /* chartWindow() reports start/end, not offset, so read the stored offset and
+     clamp it. Reading w.offset here silently made every pan a no-op. */
+  const current = Math.max(0, Math.min(maxOffset, Math.round(chartView.offset) || 0));
+  const next = Math.max(0, Math.min(maxOffset, current + Math.round(delta)));
+  if (next === current) return;
   chartView.offset = next;
+  hoverIndex = null;
   drawChart();
   updateZoomUi();
 }
@@ -762,13 +789,20 @@ function updateZoomUi() {
   if (reset) reset.disabled = !w.zoomed;
 }
 
+let canvasSize = { w: 0, h: 0, dpr: 0 };
 function sizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  const w = Math.max(Math.round(rect.width), 240);
-  const h = Math.round(rect.height) || 390;
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
+  /* clientWidth/clientHeight are the content box: the 1px CSS border is not part
+     of the bitmap, so the drawing is pixel-sharp instead of half-scaled. */
+  const w = Math.max(Math.round(canvas.clientWidth), 240);
+  const h = Math.max(Math.round(canvas.clientHeight), 180);
+  /* Writing width/height wipes the backing store, so only do it when the box
+     really changed. Pinch and hover redraws then stay smooth. */
+  if (canvasSize.w !== w || canvasSize.h !== h || canvasSize.dpr !== dpr) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvasSize = { w, h, dpr };
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { w, h };
 }
@@ -789,27 +823,47 @@ function drawChart() {
   }
 
   const padL = 10;
-  const padR = 78;
   const padT = 16;
   const padB = 32;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
 
   const win = chartWindow();
   const view = candles.slice(win.start, win.end);
   const offset = win.start;
   if (!view.length) return;
-  const lows = view.map((c) => c.l);
-  const highs = view.map((c) => c.h);
-  let minP = Math.min(...lows);
-  let maxP = Math.max(...highs);
-  if (state.indicators.levels) {
-    minP = Math.min(minP, a.sl, a.tp1);
-    maxP = Math.max(maxP, a.sl, a.tp1);
+
+  /* Price scale: fit what is actually drawn in the window - the visible candles
+     plus whichever indicator lines are switched on. Order levels are deliberately
+     NOT forced into the range, because a far-away SL/TP used to pin the axis and
+     made it look frozen while the time axis zoomed. A level outside the view is
+     pinned to the plot edge instead. */
+  let minP = Infinity;
+  let maxP = -Infinity;
+  const track = (v) => {
+    if (typeof v !== "number" || !Number.isFinite(v)) return;
+    if (v < minP) minP = v;
+    if (v > maxP) maxP = v;
+  };
+  view.forEach((c) => { track(c.l); track(c.h); });
+  if (state.indicators.ema) {
+    view.forEach((c, i) => { track(a.series.ema20[offset + i]); track(a.series.ema50[offset + i]); });
   }
-  const pad = (maxP - minP) * 0.06 || maxP * 0.01;
-  minP -= pad;
-  maxP += pad;
+  if (state.indicators.vwap) view.forEach((c, i) => track(a.series.vwap[offset + i]));
+  if (state.indicators.bb) {
+    view.forEach((c, i) => { track(a.series.bbUpperSeries[offset + i]); track(a.series.bbLowerSeries[offset + i]); });
+  }
+  if (!Number.isFinite(minP) || !Number.isFinite(maxP)) return;
+  const rawSpan = maxP - minP;
+  const padP = rawSpan > 0 ? rawSpan * 0.06 : Math.max(Math.abs(maxP) * 0.005, 0.5);
+  minP -= padP;
+  maxP += padP;
+
+  /* Right gutter follows the widest label so long prices on cheap assets are
+     never clipped. */
+  ctx.font = "11px Tahoma, sans-serif";
+  const labelW = Math.max(ctx.measureText(fmtPrice(minP)).width, ctx.measureText(fmtPrice(maxP)).width);
+  const padR = Math.max(56, Math.min(Math.round(labelW) + 18, Math.round(w * 0.36)));
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
 
   const toY = (v) => padT + plotH - ((v - minP) / Math.max(maxP - minP, 1e-9)) * plotH;
   const step = plotW / view.length;
@@ -843,7 +897,7 @@ function drawChart() {
     const dateOpts = state.bar === "1M" ? { month: "2-digit", year: "2-digit" } : { day: "2-digit", month: "2-digit" };
     const label = DATE_AXIS_TF[state.bar]
       ? new Date(c.t).toLocaleDateString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", dateOpts)
-      : new Date(c.t).toLocaleTimeString(state.lang === "ar" ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+      : new Date(c.t).toLocaleTimeString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
     ctx.fillText(label, x, padT + plotH + 17);
   }
 
@@ -928,8 +982,25 @@ function drawChart() {
   }
 
   // levels
+  const edgeStack = { top: 0, bottom: 0 };
+  const drawEdgeTag = (above, label, value, color) => {
+    const stack = above ? edgeStack.top++ : edgeStack.bottom++;
+    const y = above ? padT + 11 + stack * 18 : padT + plotH - 11 - stack * 18;
+    const text = `${label} ${fmtPrice(value)} ${above ? "\u25B2" : "\u25BC"}`;
+    ctx.font = "bold 11px Tahoma, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const tw = ctx.measureText(text).width;
+    const x = padL + plotW - 6;
+    ctx.fillStyle = "rgba(10, 14, 23, 0.9)";
+    ctx.fillRect(x - tw - 6, y - 9, tw + 12, 18);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  };
   if (state.indicators.levels) {
     const drawLevel = (value, label, color) => {
+      if (typeof value !== "number" || !Number.isFinite(value)) return;
+      if (value > maxP || value < minP) { drawEdgeTag(value > maxP, label, value, color); return; }
       const y = toY(value);
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
@@ -941,12 +1012,14 @@ function drawChart() {
       ctx.setLineDash([]);
       const text = `${label} ${fmtPrice(value)}`;
       ctx.font = "bold 11px Tahoma, sans-serif";
-      ctx.textAlign = "right";
+      /* Tag sits at the older end of the plot: the right edge carries the live
+         candles, and covering those with a label is the worst place for it. */
+      ctx.textAlign = "left";
       const tw = ctx.measureText(text).width;
       ctx.fillStyle = "rgba(10, 14, 23, 0.86)";
-      ctx.fillRect(padL + plotW - tw - 10, y - 9, tw + 10, 18);
+      ctx.fillRect(padL + 2, y - 9, tw + 10, 18);
       ctx.fillStyle = color;
-      ctx.fillText(text, padL + plotW - 6, y);
+      ctx.fillText(text, padL + 7, y);
     };
     drawLevel(a.tp1, "TP1", "#10b981");
     drawLevel(a.entry, "ENTRY", "#3b82f6");
@@ -954,20 +1027,27 @@ function drawChart() {
   }
 
   // last price tag
-  const lastY = toY(a.price);
-  ctx.strokeStyle = "rgba(230, 237, 247, 0.35)";
-  ctx.setLineDash([2, 3]);
-  ctx.beginPath();
-  ctx.moveTo(padL, lastY);
-  ctx.lineTo(padL + plotW, lastY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = "#0c121d";
-  ctx.fillRect(padL + plotW + 4, lastY - 9, padR - 10, 18);
-  ctx.fillStyle = "#e6edf7";
-  ctx.font = "bold 11px Tahoma, sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText(fmtPrice(a.price), padL + plotW + 8, lastY);
+  if (a.price > maxP || a.price < minP) {
+    /* Panned away from the newest candle: point at it instead of drawing the
+       line off-canvas. */
+    drawEdgeTag(a.price > maxP, "LAST", a.price, "#e6edf7");
+  } else {
+    const lastY = toY(a.price);
+    ctx.strokeStyle = "rgba(230, 237, 247, 0.35)";
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(padL, lastY);
+    ctx.lineTo(padL + plotW, lastY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#0c121d";
+    ctx.fillRect(padL + plotW + 4, lastY - 9, padR - 10, 18);
+    ctx.fillStyle = "#e6edf7";
+    ctx.font = "bold 11px Tahoma, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fmtPrice(a.price), padL + plotW + 8, lastY);
+  }
 
   // hover crosshair
   if (hoverIndex !== null && hoverIndex >= 0 && hoverIndex < view.length) {
@@ -992,7 +1072,8 @@ function drawChart() {
 function indexAt(clientX) {
   if (!lastPlot) return null;
   const rect = canvas.getBoundingClientRect();
-  const rel = clientX - rect.left - lastPlot.padL;
+  const borderX = Math.max((rect.width - canvas.clientWidth) / 2, 0);
+  const rel = clientX - rect.left - borderX - lastPlot.padL;
   const idx = Math.floor(rel / lastPlot.step);
   return idx >= 0 && idx < lastPlot.bars ? idx : null;
 }
@@ -1036,7 +1117,7 @@ canvas.addEventListener("dblclick", (e) => {
 canvas.addEventListener("wheel", (e) => {
   if (!(e.ctrlKey || e.metaKey)) return;
   e.preventDefault();
-  zoomBy(e.deltaY > 0 ? 1.18 : 0.85);
+  zoomBy(e.deltaY > 0 ? 1.18 : 0.85, anchorRatioAt(e.clientX));
 }, { passive: false });
 
 /* ---- touch: pinch to zoom the time axis, horizontal drag to pan, double-tap to reset ----
@@ -1049,7 +1130,8 @@ function touchDist(a, b) {
 }
 canvas.addEventListener("touchstart", (e) => {
   if (e.touches.length === 2) {
-    touchState = { mode: "pinch", d0: touchDist(e.touches[0], e.touches[1]), bars0: chartWindow().bars, cx0: chartWindow() };
+    const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    touchState = { mode: "pinch", d0: touchDist(e.touches[0], e.touches[1]), bars0: chartWindow().bars, ratio: anchorRatioAt(midX) };
     e.preventDefault();
     return;
   }
@@ -1065,13 +1147,7 @@ canvas.addEventListener("touchmove", (e) => {
     e.preventDefault();
     const d = touchDist(e.touches[0], e.touches[1]);
     if (touchState.d0 > 0 && d > 0) {
-      const bars = touchState.bars0 * (touchState.d0 / d);
-      const w = touchState.cx0;
-      const center = w.start + w.bars / 2;
-      const nextBars = Math.max(CHART_MIN_BARS, Math.min(w.n, Math.round(bars)));
-      let newEnd = Math.round(center + nextBars / 2);
-      newEnd = Math.max(nextBars, Math.min(w.n, newEnd));
-      setChartView(nextBars, w.n - newEnd);
+      zoomToBars(touchState.bars0 * (touchState.d0 / d), touchState.ratio);
     }
     return;
   }
