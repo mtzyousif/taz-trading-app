@@ -1,0 +1,93 @@
+/* Taz Trading — venue adapter: Coinbase Exchange (spot).
+   Docs: https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproductcandles
+   Public market data only: no API key, no account, CORS allowed.
+
+   Coinbase supports 1m/5m/15m/1h/6h/1d granularities only, so this adapter
+   declares just those. The UI reads the timeframe list from the adapter, which
+   is how a venue with a different set stays honest instead of faking a 4h bar.
+*/
+(function () {
+  "use strict";
+
+  const API = "https://api.exchange.coinbase.com";
+  const PRODUCTS = {
+    "BTC-USD": { symbol: "BTC/USD", kind: "crypto" },
+    "ETH-USD": { symbol: "ETH/USD", kind: "crypto" },
+    "SOL-USD": { symbol: "SOL/USD", kind: "crypto" },
+    "XRP-USD": { symbol: "XRP/USD", kind: "crypto" },
+    "DOGE-USD": { symbol: "DOGE/USD", kind: "crypto" },
+    "PAXG-USD": { symbol: "PAXG/USD", kind: "gold" }
+  };
+
+  async function getJson(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  window.TAZ_REGISTER_VENUE({
+    id: "coinbase",
+    name: "Coinbase",
+    docs: "https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproductcandles",
+    homepage: "https://www.coinbase.com",
+    defaultInstrument: "BTC-USD",
+    instruments: Object.keys(PRODUCTS).map((id) => {
+      const [base, quote] = id.split("-");
+      return { id, symbol: PRODUCTS[id].symbol, base, quote, kind: PRODUCTS[id].kind };
+    }),
+    timeframes: { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "6h": 21600, "1d": 86400 },
+
+    async fetchCandles(instrumentId, timeframe, limit) {
+      const granularity = this.timeframes[timeframe];
+      if (!granularity) throw new Error("Coinbase does not support " + timeframe);
+      const want = Math.min(limit || 200, 300);
+      const raw = await getJson(`${API}/products/${instrumentId}/candles?granularity=${granularity}`);
+      const nowSec = Date.now() / 1000;
+      // Coinbase rows are [time, low, high, open, close, volume], newest first
+      return raw
+        .map((r) => ({ t: Number(r[0]) * 1000, l: Number(r[1]), h: Number(r[2]), o: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }))
+        .filter((c) => c.t / 1000 + granularity <= nowSec)
+        .sort((a, b) => a.t - b.t)
+        .slice(-want);
+    },
+
+    async fetchTicker(instrumentId) {
+      const st = await getJson(`${API}/products/${instrumentId}/stats`);
+      return {
+        last: Number(st.last),
+        open24h: Number(st.open),
+        high24h: Number(st.high),
+        low24h: Number(st.low),
+        volume24h: Number(st.volume),
+        volumeIsQuote: false,
+        ts: Date.now()
+      };
+    },
+
+    async fetchInstruments() {
+      const all = await getJson(`${API}/products`);
+      const wanted = new Map(all.filter((p) => PRODUCTS[p.id]).map((p) => [p.id, p]));
+      return Object.keys(PRODUCTS)
+        .filter((id) => wanted.has(id))
+        .map((id) => {
+          const p = wanted.get(id);
+          const inc = String(p.quote_increment || "0.01");
+          const dot = inc.indexOf(".");
+          return {
+            id,
+            symbol: PRODUCTS[id].symbol,
+            base: p.base_currency,
+            quote: p.quote_currency,
+            kind: PRODUCTS[id].kind,
+            priceDecimals: dot === -1 ? 0 : inc.length - dot - 1
+          };
+        });
+    }
+  });
+})();

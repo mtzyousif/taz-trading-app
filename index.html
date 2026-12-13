@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taz Trading — Live Crypto Charting & Risk Assistant</title>
+  <meta name="description" content="Taz Trading: live OKX market data, technical indicators, transparent setup scoring and position-size risk planning. Paper trading only." />
+  <meta name="theme-color" content="#0a0e17" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-mark" src="header-mark.svg" alt="" width="24" height="24" aria-hidden="true" />
+      <span>Taz Trading</span>
+      <span class="badge" id="dataBadge">Public market data</span>
+      <span class="badge warn" data-i18n="paperBadge">Paper only</span>
+      <span class="badge env" id="envBadge">Pi Mainnet</span>
+    </div>
+
+    <div class="controls">
+      <label class="sr-only" for="venueSelect" data-i18n="venueLbl">Venue</label>
+      <select id="venueSelect" aria-label="Venue"></select>
+
+      <label class="sr-only" for="assetSelect" data-i18n="assetLbl">Asset</label>
+      <select id="assetSelect" aria-label="Asset"></select>
+
+      <label class="sr-only" for="timeframeSelect" data-i18n="tfLbl">Timeframe</label>
+      <select id="timeframeSelect" aria-label="Timeframe">
+        <option value="1m">1m</option>
+        <option value="5m" selected>5m</option>
+        <option value="15m">15m</option>
+        <option value="1H">1h</option>
+        <option value="4H">4h</option>
+        <option value="1D">1D</option>
+      </select>
+
+      <button id="refreshBtn" class="btn-primary" type="button" data-i18n="refreshBtn">Refresh</button>
+      <button id="langBtn" class="btn-lang" type="button">English</button>
+      <button id="piBtn" class="btn-pi" type="button" data-i18n="piBtn">Sign in with Pi</button>
+    </div>
+  </header>
+
+  <div id="statusBar" class="statusbar" role="status" aria-live="polite">
+    <span id="statusText" data-i18n="statusLoading">Loading live market data…</span>
+  </div>
+
+  <main id="main" class="grid">
+    <!-- Chart -->
+    <section class="col-main">
+      <div class="card">
+        <div class="card-title">
+          <h1 id="chartHeading">BTC/USDT — 5m</h1>
+          <div class="title-right">
+            <span id="biasTag" class="bias neutral">—</span>
+            <span id="freshness" class="muted">—</span>
+          </div>
+        </div>
+
+        <div class="ind-bar" role="group" aria-label="Indicators">
+          <span class="ind-chip active" data-ind="ema" tabindex="0" role="button" aria-pressed="true">EMA 20/50</span>
+          <span class="ind-chip active" data-ind="vwap" tabindex="0" role="button" aria-pressed="true">VWAP</span>
+          <span class="ind-chip active" data-ind="bb" tabindex="0" role="button" aria-pressed="true">Bollinger</span>
+          <span class="ind-chip active" data-ind="levels" tabindex="0" role="button" aria-pressed="true" data-i18n="chipLevels">Levels</span>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="chartCanvas" height="390" aria-label="Price chart"></canvas>
+          <div id="chartMsg" class="chart-msg" hidden></div>
+        </div>
+
+        <div class="levels">
+          <div class="metric"><span class="muted" data-i18n="entryLbl">Entry</span><strong id="entryVal">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="slLbl">Stop loss</span><strong id="slVal" class="neg">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="tp1Lbl">Target (TP1)</span><strong id="tp1Val" class="pos">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="rrLbl">Risk / reward</span><strong id="rrVal">—</strong></div>
+        </div>
+
+        <div class="readouts">
+          <div class="readout"><span class="muted">RSI(14)</span><strong id="rsiReadout">—</strong></div>
+          <div class="readout"><span class="muted">MACD</span><strong id="macdReadout">—</strong></div>
+          <div class="readout"><span class="muted">ATR(14)</span><strong id="atrReadout">—</strong></div>
+          <div class="readout"><span class="muted">EMA20</span><strong id="ema20Readout">—</strong></div>
+          <div class="readout"><span class="muted">EMA50</span><strong id="ema50Readout">—</strong></div>
+          <div class="readout"><span class="muted">VWAP</span><strong id="vwapReadout">—</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <h2 id="scannerTitle">Setup scanner</h2>
+          <span class="muted" data-i18n="scannerHint">Click a row to load it on the chart</span>
+        </div>
+        <div class="table-wrap">
+          <table class="scan-table">
+            <thead>
+              <tr>
+                <th data-i18n="colAsset">Asset</th>
+                <th data-i18n="colTf">TF</th>
+                <th data-i18n="colBias">Bias</th>
+                <th data-i18n="colScore">Score</th>
+                <th data-i18n="colEntry">Entry</th>
+                <th data-i18n="colSl">SL</th>
+                <th data-i18n="colTp">TP1</th>
+              </tr>
+            </thead>
+            <tbody id="scannerBody">
+              <tr><td colspan="7" class="muted" data-i18n="scannerLoading">Scanning 6 markets on 5m and 1h…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h2 data-i18n="logTitle">Paper trades & log</h2>
+          <button id="clearLogBtn" class="btn-ghost" type="button" data-i18n="clearBtn">Clear</button>
+        </div>
+        <div id="positionsWrap" class="table-wrap" hidden>
+          <table class="scan-table">
+            <thead>
+              <tr>
+                <th data-i18n="colAsset">Asset</th>
+                <th data-i18n="colSide">Side</th>
+                <th data-i18n="colEntry">Entry</th>
+                <th data-i18n="colNow">Now</th>
+                <th data-i18n="colPnl">P&amp;L</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="positionsBody"></tbody>
+          </table>
+        </div>
+        <div id="logBox" class="log-box">
+          <div class="muted" data-i18n="logEmpty">No paper trades yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Side column -->
+    <aside class="col-side">
+      <div class="card">
+        <div class="card-title"><h2 data-i18n="tickerTitle">Market snapshot</h2></div>
+        <div class="kv"><span class="muted" data-i18n="lastLbl">Last</span><strong id="tickerLast">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="chgLbl">24h change</span><strong id="tickerChg">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="highLbl">24h high</span><strong id="tickerHigh">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="lowLbl">24h low</span><strong id="tickerLow">—</strong></div>
+        <div class="kv"><span class="muted" id="volLblEl">24h volume</span><strong id="tickerVol">—</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h2 data-i18n="scoreTitle">Why this bias</h2></div>
+        <p class="muted small" data-i18n="scoreHint">Each factor is measured from the live candles on the selected timeframe. The score is a count of aligned factors, not a prediction or an accuracy claim.</p>
+        <ul id="scoreList" class="score-list"></ul>
+        <div class="score-total">
+          <span class="muted" data-i18n="scoreTotalLbl">Alignment</span>
+          <strong id="scoreTotal">—</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h2 data-i18n="riskTitle">Risk &amp; position size</h2></div>
+        <label class="field">
+          <span data-i18n="capLbl">Account capital (USDT)</span>
+          <input id="capitalInput" type="number" min="0" step="10" value="1000" inputmode="decimal" />
+        </label>
+        <label class="field">
+          <span data-i18n="riskPctLbl">Risk per trade (%)</span>
+          <input id="riskInput" type="number" min="0.1" max="10" step="0.1" value="1" inputmode="decimal" />
+        </label>
+        <div class="kv"><span class="muted" data-i18n="riskAmtLbl">Risk amount</span><strong id="riskAmtVal">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="posSizeLbl">Position notional</span><strong id="posSizeVal">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="unitsLbl">Units</span><strong id="unitsVal">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="levLbl">Notional ÷ capital</span><strong id="levVal">—</strong></div>
+        <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
+        <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <p class="muted small" data-i18n="disclaimer">Educational tool. Market data comes from the public market API of the venue selected in the header (OKX, Kraken or Coinbase), unauthenticated. No orders are placed, no exchange keys are stored. Nothing here is financial advice.</p>
+    <p class="muted small">This app works on the Pi Network. Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company.</p>
+    <p class="muted small">
+      <a data-i18n='privacyLink' href='privacy.html'>Privacy policy</a> ·
+      <a id="envSwitch" href="./testnet/">Testnet version</a> ·
+      <a href="https://github.com/mtzyousif/taz-trading" rel="noopener">GitHub</a>
+    </p>
+  </footer>
+
+  <!-- Approval modal -->
+  <div id="approvalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card">
+      <h2 id="modalTitle" data-i18n="modalTitle">Confirm paper trade</h2>
+      <p class="muted" data-i18n="modalDesc">Nothing is sent to an exchange. This records a simulated position in your browser so you can track the plan.</p>
+      <div id="modalSummary" class="modal-summary"></div>
+      <div class="modal-actions">
+        <button id="cancelModalBtn" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+        <button id="confirmExecBtn" class="btn-exec" type="button" data-i18n="confirmBtn">Approve paper trade</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="pi-config.js"></script>
+  <script src="venues/registry.js"></script>
+  <script src="venues/okx.js"></script>
+  <script src="venues/kraken.js"></script>
+  <script src="venues/coinbase.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

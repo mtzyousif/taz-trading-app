@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taz Trading — Privacy Policy</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .doc { max-width: 780px; margin: 0 auto; padding: 28px 20px 60px; }
+    .doc h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    .doc h2 { font-size: 1.05rem; margin: 22px 0 8px; }
+    .doc p, .doc li { color: #cbd5e1; font-size: 0.92rem; line-height: 1.7; }
+    .doc ul { padding-inline-start: 22px; }
+    .doc .back { display: inline-block; margin-bottom: 18px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <main class="doc">
+    <a class='back' href='./'>← Back to Taz Trading</a>
+    <h1>Privacy Policy — Taz Trading</h1>
+    <p class="muted">Last updated: 12 December 2026</p>
+
+    <h2>What the app does</h2>
+    <p>Taz Trading is a charting and risk-planning tool for crypto markets. It shows public market prices from the venue you choose, calculates technical indicators, and lets you plan a position size from your own capital and risk settings. It does not place orders and does not connect to any exchange account.</p>
+
+    <h2>Data we collect</h2>
+    <p>We do not run a server for this app and we do not collect accounts, emails, or analytics. The app does not set advertising or tracking cookies.</p>
+    <p>Two things are stored in your own browser's local storage, on your device only:</p>
+    <ul>
+      <li>the paper trades you create, so they survive a page reload;</li>
+      <li>the activity log shown at the bottom of the page.</li>
+    </ul>
+    <p>Clearing the log inside the app, or clearing site data in your browser, deletes both. Nothing is uploaded anywhere.</p>
+
+    <h2>Market data</h2>
+    <p>Candles, prices and instrument lists are requested directly from your browser to the public market data API of the venue you select in the app header. Only one venue is contacted at a time, the one you picked:</p>
+    <ul>
+      <li>OKX: <code>www.okx.com/api/v5/market</code> and <code>/api/v5/public</code></li>
+      <li>Kraken: <code>api.kraken.com/0/public</code></li>
+      <li>Coinbase: <code>api.exchange.coinbase.com</code></li>
+    </ul>
+    <p>Those providers receive the usual technical request data, such as your IP address, as any website request does. We do not send your capital, risk settings, paper trades or anything else about you to them. There are no exchange accounts connected, no API keys stored, and no orders are ever placed.</p>
+
+    <h2>Hosting</h2>
+    <p>The app is served as a static site by GitHub Pages. GitHub may keep standard server logs such as IP address, user agent and request timestamps to deliver the site and prevent abuse. We do not add analytics or advertising scripts on top of that.</p>
+
+    <h2>Pi Network sign-in</h2>
+    <p>The page loads the Pi SDK script from Pi's own servers (<code>sdk.minepi.com</code>), so that request reaches Pi Network whether or not you sign in. If you open the app inside Pi Browser and choose "Sign in with Pi", the Pi SDK asks Pi Network to authenticate you. The app then shows your Pi username in the header. We do not store it on a server and we do not request wallet or payment scopes. If you never press that button, no Pi data is requested at all.</p>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>You can use the app without signing in.</li>
+      <li>You can clear your paper trades and log at any time with the Clear button.</li>
+      <li>You can switch venue at any time in the header; only the venue you select is contacted.</li>
+      <li>You can block the market data request with a browser extension or by going offline; the app then shows the last data it loaded, or an empty state.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>Questions about this policy: open an issue on <a href="https://github.com/mtzyousif/taz-trading/issues" rel="noopener">the project repository</a>.</p>
+
+    <h2>Trademarks</h2>
+    <p>This app works on the Pi Network. Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.</p>
+
+    <h2>Not financial advice</h2>
+    <p>Taz Trading is an educational tool. Signals, scores, and levels are mechanical calculations on public price data. They are not recommendations and they are not a forecast. Trading involves substantial risk of loss.</p>
+  </main>
+</body>
+</html>
