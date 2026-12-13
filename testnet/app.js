@@ -1711,8 +1711,10 @@ function dateTimeStr(ts) {
 function drawEquityCurve(curve) {
   const svg = $("histCurve");
   if (!svg) return;
-  if (!curve || curve.length < 2) { svg.hidden = true; return; }
-  svg.hidden = false;
+  /* SVGElement is not an HTMLElement, so the .hidden property does not touch the
+     attribute here; toggle the attribute itself. */
+  if (!curve || curve.length < 2) { svg.setAttribute("hidden", ""); return; }
+  svg.removeAttribute("hidden");
   const w = 300;
   const h = 44;
   const min = Math.min(0, ...curve);
