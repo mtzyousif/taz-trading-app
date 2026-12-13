@@ -22,8 +22,20 @@ const AUTO_REFRESH_MS = 45000;
 const STORE_POSITIONS = "taz.paper.v1";
 const STORE_LOG = "taz.log.v1";
 const STORE_VENUE = "taz.venue.v1";
+const STORE_HISTORY = "taz.history.v1";
 
-const TIMEFRAME_LABELS = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "6h": "6h", "1d": "1D" };
+const TIMEFRAME_LABELS = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "6h": "6h", "1d": "1D", "1W": "1W", "1M": "1M" };
+
+/* Weekly and monthly are folded from the venue's daily candles, so a venue whose
+   API stops at daily still gets them. Nothing is faked per venue: if a venue has
+   no daily series, the folded timeframes are simply not offered. */
+const DERIVED_TF = {
+  "1W": { base: "1d", unit: "week", wantBars: 130 },
+  "1M": { base: "1d", unit: "month", wantBars: 74 }
+};
+const TF_BAR_MS = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "6h": 216e5, "1d": 864e5, "1W": 6048e5, "1M": 2592e5 };
+const DATE_AXIS_TF = { "4h": 1, "1d": 1, "1W": 1, "1M": 1 };
+const DERIVED_CACHE_TTL_MS = 300000;
 
 const I18N = {
   ar: {
@@ -54,7 +66,7 @@ const I18N = {
     scannerLoading: "جارٍ فحص ٦ أسواق على إطاري 5m و 1h…",
     logTitle: "الصفقات الورقية والسجل",
     clearBtn: "مسح",
-    logEmpty: "لا توجد صفقات ورقية بعد.",
+    logEmpty: "لا يوجد نشاط بعد.",
     tickerTitle: "لمحة عن السوق",
     lastLbl: "آخر سعر",
     chgLbl: "تغير ٢٤ ساعة",
@@ -117,7 +129,32 @@ const I18N = {
     noData: "لا توجد بيانات كافية لهذا الإطار. جرّب إطاراً آخر أو اضغط تحديث.",
     riskInvalid: "أدخل رأس مال ونسبة مخاطرة أكبر من صفر.",
     unitsSuffix: "",
-    langBtn: "English"
+    langBtn: "English",
+    retryBtn: "إعادة المحاولة",
+    piBtnSoon: "تسجيل Pi (قريباً)",
+    piSoonHint: "تسجيل الدخول بـ Pi سيتفعّل بعد تسجيل التطبيق في بوابة مطوري Pi. حتى ذلك الحين يعمل التطبيق ببيانات السوق العامة وبدون حساب.",
+    venuePublic: (v) => `${v} · بيانات عامة`,
+    clearBtn: "مسح السجل",
+    logTitle: "سجل النشاط",
+    histTitle: "سجل الصفقات الورقية",
+    histClosedLbl: "صفقات مغلقة",
+    histWinLbl: "نسبة الربح",
+    histPnlLbl: "صافي الربح/الخسارة",
+    histEmpty: "لا توجد صفقات مغلقة بعد. افتح صفقة من لوحة المخاطر ثم أغلقها ليظهر ناتجها هنا.",
+    histNote: "محفوظ في هذا المتصفح فقط. تصدير CSV يحتفظ بنسخة خارج المتصفح.",
+    exportBtn: "تصدير CSV",
+    clearHistBtn: "مسح السجل",
+    colClosedAt: "الإغلاق",
+    colExit: "الخروج",
+    histCleared: "تم مسح سجل الصفقات المغلقة.",
+    confirmClearHist: "مسح كل الصفقات المغلقة من هذا المتصفح؟",
+    histNoData: "لا شيء للتصدير بعد.",
+    staleTag: "بيانات قديمة",
+    updatedLbl: (t2) => `تحديث ${t2}`,
+    candleLbl: (t2) => `آخر شمعة ${t2}`,
+    venueError: (v) => `تعذر الوصول إلى ${v}. البيانات المعروضة قد تكون قديمة.`,
+    noHistory: (tf, v) => `لا يوجد سجل كافٍ من ${v} لبناء إطار ${tf}. جرّب إطاراً أقصر.`,
+    paperOnlyShort: "ورقي فقط",
   },
   en: {
     dir: "ltr",
@@ -147,7 +184,7 @@ const I18N = {
     scannerLoading: "Scanning 6 markets on 5m and 1h…",
     logTitle: "Paper trades & log",
     clearBtn: "Clear",
-    logEmpty: "No paper trades yet.",
+    logEmpty: "No activity yet.",
     tickerTitle: "Market snapshot",
     lastLbl: "Last",
     chgLbl: "24h change",
@@ -210,7 +247,32 @@ const I18N = {
     noData: "Not enough candles for this timeframe. Try another timeframe or press refresh.",
     riskInvalid: "Enter capital and a risk percentage above zero.",
     unitsSuffix: "",
-    langBtn: "العربية"
+    langBtn: "العربية",
+    retryBtn: "Retry",
+    piBtnSoon: "Pi sign-in (soon)",
+    piSoonHint: "Pi sign-in turns on once the app is registered in the Pi Developer Portal. Until then the app runs on public market data with no account.",
+    venuePublic: (v) => `${v} · public data`,
+    clearBtn: "Clear log",
+    logTitle: "Activity log",
+    histTitle: "Paper trade history",
+    histClosedLbl: "Closed trades",
+    histWinLbl: "Win rate",
+    histPnlLbl: "Net P&L",
+    histEmpty: "No closed paper trades yet. Open one from the risk panel, then close it to record the result here.",
+    histNote: "Saved in this browser only. Export CSV keeps a copy outside the browser.",
+    exportBtn: "Export CSV",
+    clearHistBtn: "Clear history",
+    colClosedAt: "Closed",
+    colExit: "Exit",
+    histCleared: "Cleared the closed-trade history.",
+    confirmClearHist: "Clear every closed paper trade from this browser?",
+    histNoData: "Nothing to export yet.",
+    staleTag: "Stale data",
+    updatedLbl: (t2) => `Updated ${t2}`,
+    candleLbl: (t2) => `last candle ${t2}`,
+    venueError: (v) => `Could not reach ${v}. The data on screen may be out of date.`,
+    noHistory: (tf, v) => `${v} does not have enough history for a ${tf} bar. Try a shorter timeframe.`,
+    paperOnlyShort: "Paper only",
   }
 };
 
@@ -226,6 +288,7 @@ const state = {
   analysis: null,
   indicators: { ema: true, vwap: true, bb: true, levels: true },
   positions: [],
+  history: [],
   log: [],
   piUser: null,
   lastGoodAt: null,
@@ -292,8 +355,16 @@ function fmtCompact(v) {
   return v.toFixed(2);
 }
 
+/* A monthly or weekly bar needs its date, not just a clock time. */
+function stampStr(ts, bar) {
+  const locale = state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+  const d = new Date(ts);
+  if (DATE_AXIS_TF[bar]) return d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
+  return d.toLocaleTimeString(locale, { hour12: false });
+}
+
 function timeStr(ts) {
-  const locale = state.lang === "ar" ? "ar-EG" : "en-GB";
+  const locale = state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   return new Date(ts).toLocaleTimeString(locale, { hour12: false });
 }
 
@@ -316,14 +387,84 @@ function priceDecimalsFor(instId) {
   return typeof i.priceDecimals === "number" ? i.priceDecimals : null;
 }
 
+/* Timeframes a venue can serve: its own, plus weekly/monthly folded from its
+   daily candles. A venue without daily data simply does not offer them. */
+function venueTimeframes(v) {
+  if (!v) return [];
+  const own = Object.keys(v.timeframes || {});
+  return own.concat(Object.keys(DERIVED_TF).filter((tf) => own.indexOf(DERIVED_TF[tf].base) !== -1));
+}
+
+function aggregateCandles(daily, unit) {
+  const buckets = new Map();
+  daily.forEach((c) => {
+    const d = new Date(c.t);
+    let start;
+    if (unit === "month") {
+      start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+    } else {
+      const dow = (d.getUTCDay() + 6) % 7;
+      start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow);
+    }
+    const b = buckets.get(start);
+    if (!b) buckets.set(start, { t: start, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v });
+    else {
+      if (c.h > b.h) b.h = c.h;
+      if (c.l < b.l) b.l = c.l;
+      b.c = c.c;
+      b.v += c.v;
+    }
+  });
+  return Array.from(buckets.values()).sort((a, b) => a.t - b.t);
+}
+
+/* Page back through daily candles until there is enough history for the folded
+   timeframe. Venues that cannot page return what they have on the first call. */
+async function fetchDailyHistory(v, instrumentId, wantDays) {
+  const pageSize = v.maxCandlePage || 300;
+  let all = [];
+  let before = null;
+  for (let page = 0; page < 10; page++) {
+    const chunk = await v.fetchCandles(instrumentId, "1d", pageSize, before ? { beforeTs: before } : undefined);
+    if (!chunk || !chunk.length) break;
+    const oldest = chunk[0].t;
+    all = chunk.concat(all);
+    if (all.length >= wantDays) break;
+    if (v.paging === false) break;
+    if (before !== null && oldest >= before) break;
+    if (chunk.length < pageSize * 0.4) break;
+    before = oldest;
+  }
+  return all;
+}
+
 /* ---------------- data ---------------- */
 async function getCandles(venueId, instrumentId, timeframe) {
   const v = venueById(venueId);
   if (!v) throw new Error("Unknown venue: " + venueId);
   const key = venueId + "|" + instrumentId + "|" + timeframe;
+  const derived = DERIVED_TF[timeframe];
   const hit = candleCache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
-  const candles = await v.fetchCandles(instrumentId, timeframe, CANDLE_LIMIT);
+  if (hit && Date.now() - hit.at < (derived ? DERIVED_CACHE_TTL_MS : CACHE_TTL_MS)) return hit.data;
+
+  let candles;
+  if (derived) {
+    if (!v.timeframes || v.timeframes[derived.base] === undefined) {
+      throw new Error(v.name + " has no daily candles, so " + TIMEFRAME_LABELS[timeframe] + " is unavailable");
+    }
+    const perBar = timeframe === "1W" ? 7 : 30.5;
+    const wantDays = Math.ceil(derived.wantBars * perBar) + 10;
+    const daily = await fetchDailyHistory(v, instrumentId, wantDays);
+    candles = aggregateCandles(daily, derived.unit).slice(-CANDLE_LIMIT);
+    if (candles.length < 40) {
+      const err = new Error("short history");
+      err.noHistory = true;
+      err.gotBars = candles.length;
+      throw err;
+    }
+  } else {
+    candles = await v.fetchCandles(instrumentId, timeframe, CANDLE_LIMIT);
+  }
   if (!candles || candles.length < 30) throw new Error(v.name + " returned too few candles");
   candleCache.set(key, { at: Date.now(), data: candles });
   return candles;
@@ -433,11 +574,16 @@ function atrSeries(candles, period = 14) {
   return out;
 }
 
-function vwapSeries(candles) {
+function vwapSeries(candles, resetDaily) {
   const out = [];
   let cumPV = 0;
   let cumV = 0;
+  let day = null;
   candles.forEach((c) => {
+    if (resetDaily) {
+      const d = new Date(c.t).toISOString().slice(0, 10);
+      if (d !== day) { day = d; cumPV = 0; cumV = 0; }
+    }
     const typical = (c.h + c.l + c.c) / 3;
     cumPV += typical * c.v;
     cumV += c.v;
@@ -447,8 +593,8 @@ function vwapSeries(candles) {
 }
 
 /* ---------------- analysis ---------------- */
-function analyze(candles) {
-  if (candles.length < 60) return null;
+function analyze(candles, bar) {
+  if (candles.length < 40) return null;
   const closes = candles.map((c) => c.c);
   const i = closes.length - 1;
   const price = closes[i];
@@ -458,7 +604,7 @@ function analyze(candles) {
   const rsi = rsiSeries(closes, 14);
   const macd = macdSeries(closes);
   const atr = atrSeries(candles, 14);
-  const vwap = vwapSeries(candles);
+  const vwap = vwapSeries(candles, (TF_BAR_MS[bar] || 0) < TF_BAR_MS["1d"]);
 
   const bbUpperSeries = [];
   const bbLowerSeries = [];
@@ -536,8 +682,8 @@ let hoverIndex = null;
 function sizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
-  const w = Math.max(rect.width, 320);
-  const h = 390;
+  const w = Math.max(Math.round(rect.width), 240);
+  const h = Math.round(rect.height) || 390;
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -607,8 +753,9 @@ function drawChart() {
     const x = toX(idx);
     ctx.fillStyle = "#7d8ea6";
     const c = view[idx];
-    const label = state.bar === "1D" || state.bar === "4H"
-      ? new Date(c.t).toLocaleDateString(state.lang === "ar" ? "ar-EG" : "en-GB", { day: "2-digit", month: "2-digit" })
+    const dateOpts = state.bar === "1M" ? { month: "2-digit", year: "2-digit" } : { day: "2-digit", month: "2-digit" };
+    const label = DATE_AXIS_TF[state.bar]
+      ? new Date(c.t).toLocaleDateString(state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB", dateOpts)
       : new Date(c.t).toLocaleTimeString(state.lang === "ar" ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
     ctx.fillText(label, x, padT + plotH + 17);
   }
@@ -755,7 +902,7 @@ function drawChart() {
   }
 }
 
-canvas.addEventListener("mousemove", (e) => {
+canvas.addEventListener("pointermove", (e) => {
   const rect = canvas.getBoundingClientRect();
   const padL = 10;
   const padR = 78;
@@ -767,7 +914,7 @@ canvas.addEventListener("mousemove", (e) => {
   hoverIndex = idx >= 0 && idx < view.length ? idx : null;
   drawChart();
 });
-canvas.addEventListener("mouseleave", () => {
+canvas.addEventListener("pointerleave", () => {
   hoverIndex = null;
   drawChart();
 });
@@ -787,16 +934,20 @@ function renderTicker() {
   $("tickerLast").textContent = fmtPrice(last);
   const chgEl = $("tickerChg");
   chgEl.textContent = `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`;
-  chgEl.className = chg >= 0 ? "pos" : "neg";
+  chgEl.className = (chg >= 0 ? "pos" : "neg") + " num";
   $("tickerHigh").textContent = fmtPrice(Number(tk.high24h));
   $("tickerLow").textContent = fmtPrice(Number(tk.low24h));
   $("tickerVol").textContent = fmtCompact(Number(tk.volume24h));
 }
 
+function renderHeading() {
+  const name = instrumentSymbol(state.instId);
+  $("chartHeading").textContent = `${venueName()} · ${name} — ${TIMEFRAME_LABELS[state.bar] || state.bar}`;
+}
+
 function renderAnalysis() {
   const a = state.analysis;
-  const name = instrumentSymbol(state.instId);
-  $("chartHeading").textContent = `${venueName()} · ${name} — ${TIMEFRAME_LABELS[state.bar]}`;
+  renderHeading();
 
   const biasEl = $("biasTag");
   if (!a) {
@@ -874,9 +1025,9 @@ function renderPositions() {
     tr.innerHTML = `
       <td><strong>${p.name}</strong><br><span class="muted">${p.venueName || ""} · ${p.tf}</span></td>
       <td class="${p.side === "long" ? "pos" : "neg"}">${p.side === "long" ? t("biasLong") : t("biasShort")}</td>
-      <td>${fmtPrice(p.entry)}</td>
-      <td>${fmtPrice(mark)}</td>
-      <td class="${pnl >= 0 ? "pos" : "neg"}">${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}</td>
+      <td class="num">${fmtPrice(p.entry)}</td>
+      <td class="num">${fmtPrice(mark)}</td>
+      <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}</td>
       <td><button class="btn-ghost" type="button" data-close="${p.id}">${t("closeBtn")}</button></td>
     `;
     body.appendChild(tr);
@@ -908,6 +1059,12 @@ function renderLog() {
   });
 }
 
+/* Signed numbers inside an Arabic sentence need their own isolate, or the sign
+   jumps to the other end of the run. */
+function num(v) {
+  return "\u2066" + v + "\u2069";
+}
+
 function addLog(text) {
   state.log.unshift({ at: Date.now(), text });
   state.log = state.log.slice(0, 60);
@@ -927,6 +1084,19 @@ function loadPositions() {
 
 function savePositions() {
   try { localStorage.setItem(STORE_POSITIONS, JSON.stringify(state.positions)); } catch (e) { /* ignore */ }
+}
+
+function loadHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_HISTORY) || "[]");
+    state.history = Array.isArray(raw) ? raw : [];
+  } catch (e) {
+    state.history = [];
+  }
+}
+
+function saveHistory() {
+  try { localStorage.setItem(STORE_HISTORY, JSON.stringify(state.history)); } catch (e) { /* ignore */ }
 }
 
 function openPaperTrade() {
@@ -963,7 +1133,7 @@ function openPaperTrade() {
   state.positions.unshift(pos);
   savePositions();
   renderPositions();
-  addLog(t("logOpened", pos.side === "long" ? t("biasLong") : t("biasShort"), pos.name, fmtPrice(pos.entry), pos.venueName || venueName()));
+  addLog(t("logOpened", pos.side === "long" ? t("biasLong") : t("biasShort"), pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName()));
 }
 
 function closePosition(id) {
@@ -975,9 +1145,28 @@ function closePosition(id) {
   pos.closePrice = mark;
   pos.closedAt = Date.now();
   pos.pnl = pnl;
+  state.history.unshift({
+    id: pos.id,
+    name: pos.name,
+    instId: pos.instId,
+    venueName: pos.venueName,
+    tf: pos.tf,
+    side: pos.side,
+    entry: pos.entry,
+    exit: mark,
+    sl: pos.sl,
+    tp1: pos.tp1,
+    units: pos.units,
+    pnl: pnl,
+    openedAt: pos.openedAt,
+    closedAt: pos.closedAt
+  });
+  state.history = state.history.slice(0, 300);
+  saveHistory();
   savePositions();
   renderPositions();
-  addLog(t("logClosed", pos.name, `${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`));
+  renderHistory();
+  addLog(t("logClosed", pos.name, num(`${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`)));
 }
 
 async function refreshMarks() {
@@ -999,8 +1188,80 @@ async function refreshMarks() {
   renderPositions();
 }
 
+/* ---------------- paper trade history ---------------- */
+function historyStats() {
+  const h = state.history || [];
+  const wins = h.filter((x) => x.pnl > 0).length;
+  const decided = h.filter((x) => Number(x.pnl) !== 0).length;
+  const net = h.reduce((sum, x) => sum + (Number(x.pnl) || 0), 0);
+  return { count: h.length, wins, net, winRate: decided ? Math.round((wins / decided) * 100) : null };
+}
+
+function renderHistory() {
+  const body = $("histBody");
+  if (!body) return;
+  const h = state.history || [];
+  const st = historyStats();
+  $("histCount").textContent = String(st.count);
+  $("histWin").textContent = st.winRate === null ? "—" : st.winRate + "%";
+  const pnlEl = $("histPnl");
+  pnlEl.textContent = st.count ? (st.net >= 0 ? "+$" : "-$") + fmtMoney(Math.abs(st.net)) : "—";
+  pnlEl.className = "num" + (st.count ? (st.net >= 0 ? " pos" : " neg") : "");
+  $("histWrap").hidden = !h.length;
+  $("histEmpty").hidden = !!h.length;
+  body.innerHTML = "";
+  h.slice(0, 50).forEach((x) => {
+    const tr = document.createElement("tr");
+    const pnl = Number(x.pnl) || 0;
+    tr.innerHTML = `
+      <td>${timeStr(x.closedAt)}</td>
+      <td><strong>${x.name}</strong><br><span class="muted">${x.venueName || ""} · ${x.tf || ""}</span></td>
+      <td class="${x.side === "long" ? "pos" : "neg"}">${x.side === "long" ? t("biasLong") : t("biasShort")}</td>
+      <td class="num">${fmtPrice(x.entry)}</td>
+      <td class="num">${fmtPrice(x.exit)}</td>
+      <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function exportHistory() {
+  const h = state.history || [];
+  if (!h.length) {
+    addLog(t("histNoData"));
+    return;
+  }
+  const head = ["opened_at", "closed_at", "venue", "asset", "timeframe", "side", "entry", "stop", "target", "exit", "units", "pnl_usdt"];
+  const rows = h.map((x) => [
+    new Date(x.openedAt || x.closedAt).toISOString(),
+    new Date(x.closedAt).toISOString(),
+    x.venueName || "",
+    x.name || "",
+    x.tf || "",
+    x.side || "",
+    x.entry,
+    x.sl,
+    x.tp1,
+    x.exit,
+    x.units,
+    (Number(x.pnl) || 0).toFixed(2)
+  ]);
+  const csv = [head].concat(rows)
+    .map((r) => r.map((c) => `"${String(c === undefined || c === null ? "" : c).replace(/"/g, '""')}"`).join(","))
+    .join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "taz-paper-trades-" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 /* ---------------- scanner ---------------- */
-async function runScanner() {
+async function runScanner(announce) {
   const v = currentVenue();
   if (!v) return;
   const available = Object.keys(v.timeframes || {});
@@ -1015,7 +1276,7 @@ async function runScanner() {
   for (const tgt of targets) {
     try {
       const candles = await getCandles(v.id, tgt.inst.id, tgt.bar);
-      const a = analyze(candles);
+      const a = analyze(candles, tgt.bar);
       if (a) rows.push({ inst: tgt.inst, bar: tgt.bar, a });
     } catch (e) {
       /* skip this market and keep scanning */
@@ -1025,7 +1286,7 @@ async function runScanner() {
   rows.sort((x, y) => y.a.alignment - x.a.alignment);
   state.scanRows = rows.slice(0, 8);
   renderScanner();
-  addLog(t("scanDone", rows.length));
+  if (announce) addLog(t("scanDone", rows.length));
 }
 
 function renderScanner() {
@@ -1045,9 +1306,9 @@ function renderScanner() {
       <td>${TIMEFRAME_LABELS[row.bar]}</td>
       <td class="${cls}"><strong>${row.a.bias === "long" ? t("biasLong") : row.a.bias === "short" ? t("biasShort") : t("biasNeutral")}</strong></td>
       <td>${row.a.alignment}%</td>
-      <td>${fmtPrice(row.a.entry)}</td>
-      <td class="neg">${fmtPrice(row.a.sl)}</td>
-      <td class="pos">${fmtPrice(row.a.tp1)}</td>
+      <td class="num">${fmtPrice(row.a.entry)}</td>
+      <td class="neg num">${fmtPrice(row.a.sl)}</td>
+      <td class="pos num">${fmtPrice(row.a.tp1)}</td>
     `;
     tr.addEventListener("click", () => {
       state.instId = row.inst.id;
@@ -1074,7 +1335,7 @@ async function loadVenue(venueId, opts) {
     ? wanted
     : ids.includes(v.defaultInstrument) ? v.defaultInstrument : ids[0];
 
-  const tfs = Object.keys(v.timeframes || {});
+  const tfs = venueTimeframes(v);
   const tfSel = $("timeframeSelect");
   tfSel.innerHTML = "";
   tfs.forEach((tf) => {
@@ -1097,14 +1358,16 @@ async function loadVenue(venueId, opts) {
   assetSel.value = state.instId;
 
   if ($("venueSelect")) $("venueSelect").value = venueId;
-  if ($("dataBadge")) $("dataBadge").textContent = venueName() + " · public";
+  if ($("dataBadge")) $("dataBadge").textContent = t("venuePublic", venueName());
   if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
 
   state.candles = [];
   state.analysis = null;
   state.ticker = null;
+  state.lastGoodAt = null;
+  setFreshness("idle");
   await loadMarket(false);
-  runScanner();
+  runScanner(false);
 }
 
 /* ---------------- main load ---------------- */
@@ -1112,6 +1375,7 @@ function setStatus(text, isError, meta) {
   const bar = $("statusBar");
   $("statusText").textContent = text;
   bar.classList.toggle("error", !!isError);
+  bar.classList.remove("notice");
   if (meta) state.statusMeta = { key: meta.key, args: meta.args || [], isError: !!isError };
 }
 
@@ -1122,10 +1386,48 @@ function refreshStatusText() {
   $("statusBar").classList.toggle("error", !!meta.isError);
 }
 
+function setFreshness(mode) {
+  const el = $("freshness");
+  const card = $("chartCard");
+  if (!el) return;
+  if (mode === "stale" && state.lastGoodAt) {
+    el.textContent = t("staleTag") + " · " + t("updatedLbl", stampStr(state.lastGoodAt, state.bar));
+    el.className = "muted fresh warn";
+    if (card) card.classList.add("stale");
+    return;
+  }
+  if (mode === "ok" && state.lastGoodAt) {
+    const last = state.candles.length ? state.candles[state.candles.length - 1].t : state.lastGoodAt;
+    el.textContent = t("updatedLbl", timeStr(state.lastGoodAt)) + " · " + t("candleLbl", stampStr(last, state.bar));
+    el.className = "muted fresh";
+    if (card) card.classList.remove("stale");
+    return;
+  }
+  el.textContent = "—";
+  el.className = "muted fresh";
+  if (card) card.classList.remove("stale");
+}
+
+function showChartMessage(text, withRetry) {
+  const box = $("chartMsg");
+  const txt = $("chartMsgText");
+  if (!box) return;
+  if (txt) txt.textContent = text;
+  box.hidden = false;
+  const retry = $("chartRetryBtn");
+  if (retry) retry.hidden = !withRetry;
+}
+
+function hideChartMessage() {
+  const box = $("chartMsg");
+  if (box) box.hidden = true;
+}
+
 async function loadMarket(userTriggered) {
   if (state.loading) return;
   state.loading = true;
   $("refreshBtn").disabled = true;
+  renderHeading();
   if (!state.candles.length) setStatus(t("statusLoading"), false, { key: "statusLoading" });
 
   try {
@@ -1135,27 +1437,34 @@ async function loadMarket(userTriggered) {
     ]);
     state.candles = candles;
     state.ticker = ticker;
-    state.analysis = analyze(candles);
+    state.analysis = analyze(candles, state.bar);
     state.lastGoodAt = Date.now();
-    $("chartMsg").hidden = true;
+    hideChartMessage();
 
     const name = instrumentSymbol(state.instId);
     const label = TIMEFRAME_LABELS[state.bar];
     const now = Date.now();
     setStatus(t("statusOk", venueName(), name, label, candles.length, now), false, { key: "statusOk", args: [venueName(), name, label, candles.length, now] });
-    $("freshness").textContent = timeStr(Date.now());
+    setFreshness("ok");
     renderTicker();
     renderAnalysis();
     drawChart();
     if (userTriggered) addLog(t("logRefreshed", venueName(), name, TIMEFRAME_LABELS[state.bar]));
   } catch (err) {
-    const msg = (err && err.message ? err.message : "network error") + " (" + venueName() + ")";
-    if (state.lastGoodAt) {
+    if (err && err.noHistory) {
+      const tfLabel = TIMEFRAME_LABELS[state.bar] || state.bar;
+      const text = t("noHistory", tfLabel, venueName());
+      setStatus(text, true, { key: "noHistory", args: [tfLabel, venueName()] });
+      showChartMessage(text, true);
+      setFreshness("idle");
+    } else if (state.lastGoodAt) {
       setStatus(t("statusStale", state.lastGoodAt), true, { key: "statusStale", args: [state.lastGoodAt] });
+      setFreshness("stale");
     } else {
+      const msg = t("venueError", venueName());
       setStatus(t("statusError", msg), true, { key: "statusError", args: [msg] });
-      $("chartMsg").hidden = false;
-      $("chartMsg").textContent = t("noData");
+      showChartMessage(msg, true);
+      setFreshness("idle");
     }
   } finally {
     state.loading = false;
@@ -1183,21 +1492,49 @@ function applyLanguage() {
   renderTicker();
   renderScanner();
   refreshStatusText();
-  if (state.lastGoodAt) $("freshness").textContent = timeStr(state.lastGoodAt);
+  setFreshness(state.lastGoodAt ? "ok" : "idle");
+  renderHistory();
   renderLog();
   renderPositions();
-  if (state.piUser) $("piBtn").textContent = dict.piSignedIn(state.piUser);
+  updatePiButton();
 }
 
 /* ---------------- Pi integration ---------------- */
+/* Pi sign-in only works inside Pi Browser and only once the app is registered in
+   the Pi Developer Portal. Until then the button says so instead of failing silently. */
 function piAvailable() {
-  return typeof window.Pi !== "undefined";
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  return typeof window.Pi !== "undefined" && /PiBrowser/i.test(ua);
+}
+
+function updatePiButton() {
+  const btn = $("piBtn");
+  if (!btn) return;
+  if (state.piUser) {
+    btn.textContent = t("piSignedIn", state.piUser);
+    btn.className = "btn-pi";
+    btn.setAttribute("aria-disabled", "false");
+    btn.removeAttribute("title");
+    return;
+  }
+  if (piAvailable()) {
+    btn.textContent = t("piBtn");
+    btn.className = "btn-pi";
+    btn.setAttribute("aria-disabled", "false");
+    btn.removeAttribute("title");
+    return;
+  }
+  btn.textContent = t("piBtnSoon");
+  btn.className = "btn-pi btn-soon";
+  btn.setAttribute("aria-disabled", "true");
+  btn.title = t("piSoonHint");
 }
 
 async function piSignIn() {
   if (!piAvailable()) {
-    addLog(t("logPiOff"));
-    $("piBtn").textContent = t("piUnavailable");
+    $("statusText").textContent = t("piSoonHint");
+    $("statusBar").classList.remove("error");
+    $("statusBar").classList.add("notice");
     return;
   }
   try {
@@ -1207,7 +1544,7 @@ async function piSignIn() {
     });
     state.piUser = auth && auth.user ? auth.user.username : null;
     if (state.piUser) {
-      $("piBtn").textContent = t("piSignedIn", state.piUser);
+      updatePiButton();
       addLog(t("logPi", state.piUser, piCfg().env === "testnet" ? t("envTestnet") : t("envMainnet")));
     } else {
       addLog(t("logPiOff"));
@@ -1249,10 +1586,16 @@ function wireEvents() {
     state.instId = e.target.value;
     state.candles = [];
     state.analysis = null;
+    state.lastGoodAt = null;
+    setFreshness("idle");
     loadMarket(true);
   });
   $("timeframeSelect").addEventListener("change", (e) => {
     state.bar = e.target.value;
+    state.candles = [];
+    state.analysis = null;
+    state.lastGoodAt = null;
+    setFreshness("idle");
     loadMarket(true);
   });
   $("capitalInput").addEventListener("input", updateRisk);
@@ -1304,15 +1647,26 @@ function wireEvents() {
 
   $("clearLogBtn").addEventListener("click", () => {
     state.log = [];
-    state.positions = [];
-    try {
-      localStorage.removeItem(STORE_LOG);
-      localStorage.removeItem(STORE_POSITIONS);
-    } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(STORE_LOG); } catch (e) { /* ignore */ }
     renderLog();
-    renderPositions();
     addLog(t("logCleared"));
   });
+
+  if ($("exportHistBtn")) $("exportHistBtn").addEventListener("click", exportHistory);
+  if ($("clearHistBtn")) {
+    $("clearHistBtn").addEventListener("click", () => {
+      if (!state.history.length) {
+        addLog(t("histNoData"));
+        return;
+      }
+      if (typeof window.confirm === "function" && !window.confirm(t("confirmClearHist"))) return;
+      state.history = [];
+      saveHistory();
+      renderHistory();
+      addLog(t("histCleared"));
+    });
+  }
+  if ($("chartRetryBtn")) $("chartRetryBtn").addEventListener("click", () => loadMarket(true));
 
   let resizeTimer;
   window.addEventListener("resize", () => {
@@ -1323,6 +1677,11 @@ function wireEvents() {
   setInterval(() => {
     if (document.visibilityState === "visible") loadMarket(false);
   }, AUTO_REFRESH_MS);
+
+  /* If refreshes stop succeeding, say so instead of showing old numbers as live. */
+  setInterval(() => {
+    if (state.lastGoodAt && Date.now() - state.lastGoodAt > AUTO_REFRESH_MS * 2.5) setFreshness("stale");
+  }, 15000);
 }
 
 /* ---------------- boot ---------------- */
@@ -1348,11 +1707,14 @@ function boot() {
     state.log = [];
   }
   loadPositions();
+  loadHistory();
 
   wireEvents();
   applyLanguage();
   renderLog();
   renderPositions();
+  renderHistory();
+  updatePiButton();
   if (initialVenue) {
     loadVenue(initialVenue, {});
   } else {

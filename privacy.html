@@ -18,7 +18,7 @@
   <main class="doc">
     <a class='back' href='./'>← Back to Taz Trading</a>
     <h1>Privacy Policy — Taz Trading</h1>
-    <p class="muted">Last updated: 12 December 2026</p>
+    <p class="muted">Last updated: 13 December 2026</p>
 
     <h2>What the app does</h2>
     <p>Taz Trading is a charting and risk-planning tool for crypto markets. It shows public market prices from the venue you choose, calculates technical indicators, and lets you plan a position size from your own capital and risk settings. It does not place orders and does not connect to any exchange account.</p>
@@ -27,7 +27,8 @@
     <p>We do not run a server for this app and we do not collect accounts, emails, or analytics. The app does not set advertising or tracking cookies.</p>
     <p>Two things are stored in your own browser's local storage, on your device only:</p>
     <ul>
-      <li>the paper trades you create, so they survive a page reload;</li>
+      <li>the paper trades you open, so they survive a page reload;</li>
+      <li>the closed-trade history and its P&amp;L, so it survives a reload too;</li>
       <li>the activity log shown at the bottom of the page.</li>
     </ul>
     <p>Clearing the log inside the app, or clearing site data in your browser, deletes both. Nothing is uploaded anywhere.</p>
@@ -45,12 +46,12 @@
     <p>The app is served as a static site by GitHub Pages. GitHub may keep standard server logs such as IP address, user agent and request timestamps to deliver the site and prevent abuse. We do not add analytics or advertising scripts on top of that.</p>
 
     <h2>Pi Network sign-in</h2>
-    <p>The page loads the Pi SDK script from Pi's own servers (<code>sdk.minepi.com</code>), so that request reaches Pi Network whether or not you sign in. If you open the app inside Pi Browser and choose "Sign in with Pi", the Pi SDK asks Pi Network to authenticate you. The app then shows your Pi username in the header. We do not store it on a server and we do not request wallet or payment scopes. If you never press that button, no Pi data is requested at all.</p>
+    <p>The page loads the Pi SDK script from Pi's own servers (<code>sdk.minepi.com</code>), so that request reaches Pi Network whether or not you sign in. Pi sign-in is not active yet: the app is not registered in the Pi Developer Portal, so the header button is labelled "soon" and explains itself instead of signing you in. Once the app is registered, opening it inside Pi Browser and choosing "Sign in with Pi" makes the Pi SDK ask Pi Network to authenticate you. The app then shows your Pi username in the header. We do not store it on a server and we do not request wallet or payment scopes. If you never press that button, no Pi data is requested at all.</p>
 
     <h2>Your choices</h2>
     <ul>
       <li>You can use the app without signing in.</li>
-      <li>You can clear your paper trades and log at any time with the Clear button.</li>
+      <li>You can clear the log with its Clear button and the closed-trade history with Clear history, at any time.</li>
       <li>You can switch venue at any time in the header; only the venue you select is contacted.</li>
       <li>You can block the market data request with a browser extension or by going offline; the app then shows the last data it loaded, or an empty state.</li>
     </ul>

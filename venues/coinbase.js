@@ -42,12 +42,22 @@
       return { id, symbol: PRODUCTS[id].symbol, base, quote, kind: PRODUCTS[id].kind };
     }),
     timeframes: { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "6h": 21600, "1d": 86400 },
+    maxCandlePage: 300,
+    paging: true,
 
-    async fetchCandles(instrumentId, timeframe, limit) {
+    /* opts.beforeTs asks for the 300 candles that end at that timestamp, which is
+       how the weekly/monthly views reach further back than one page. */
+    async fetchCandles(instrumentId, timeframe, limit, opts) {
       const granularity = this.timeframes[timeframe];
       if (!granularity) throw new Error("Coinbase does not support " + timeframe);
       const want = Math.min(limit || 200, 300);
-      const raw = await getJson(`${API}/products/${instrumentId}/candles?granularity=${granularity}`);
+      let url = `${API}/products/${instrumentId}/candles?granularity=${granularity}`;
+      if (opts && opts.beforeTs) {
+        const end = Math.floor(opts.beforeTs / 1000);
+        const start = end - want * granularity;
+        url += `&start=${new Date(start * 1000).toISOString()}&end=${new Date(end * 1000).toISOString()}`;
+      }
+      const raw = await getJson(url);
       const nowSec = Date.now() / 1000;
       // Coinbase rows are [time, low, high, open, close, volume], newest first
       return raw

@@ -6,6 +6,12 @@
   <title>Taz Trading — Live Crypto Charting & Risk Assistant</title>
   <meta name="description" content="Taz Trading: live OKX market data, technical indicators, transparent setup scoring and position-size risk planning. Paper trading only." />
   <meta name="theme-color" content="#0a0e17" />
+  <meta name="color-scheme" content="dark" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Taz Trading — live crypto charting, transparent scoring, paper trading" />
+  <meta property="og:description" content="Live market data from OKX, Kraken or Coinbase, technical indicators, a scoring table that shows every factor, position-size risk planning and a paper-trade history. No accounts, no keys, no orders." />
+  <meta property="og:url" content="https://mtzyousif.github.io/taz-trading-app/" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png" />
@@ -44,9 +50,13 @@
 
       <button id="refreshBtn" class="btn-primary" type="button" data-i18n="refreshBtn">Refresh</button>
       <button id="langBtn" class="btn-lang" type="button">English</button>
-      <button id="piBtn" class="btn-pi" type="button" data-i18n="piBtn">Sign in with Pi</button>
+      <button id="piBtn" class="btn-pi btn-soon" type="button" aria-disabled="true" data-i18n="piBtn">Pi sign-in (soon)</button>
     </div>
   </header>
+
+  <noscript>
+    <div class="statusbar error">This app needs JavaScript to load market data and draw the chart. Enable JavaScript and reload.</div>
+  </noscript>
 
   <div id="statusBar" class="statusbar" role="status" aria-live="polite">
     <span id="statusText" data-i18n="statusLoading">Loading live market data…</span>
@@ -55,7 +65,7 @@
   <main id="main" class="grid">
     <!-- Chart -->
     <section class="col-main">
-      <div class="card">
+      <div class="card" id="chartCard">
         <div class="card-title">
           <h1 id="chartHeading">BTC/USDT — 5m</h1>
           <div class="title-right">
@@ -73,23 +83,26 @@
 
         <div class="chart-wrap">
           <canvas id="chartCanvas" height="390" aria-label="Price chart"></canvas>
-          <div id="chartMsg" class="chart-msg" hidden></div>
+          <div id="chartMsg" class="chart-msg" hidden>
+            <span id="chartMsgText"></span>
+            <button id="chartRetryBtn" class="btn-ghost retry" type="button" data-i18n="retryBtn">Retry</button>
+          </div>
         </div>
 
         <div class="levels">
-          <div class="metric"><span class="muted" data-i18n="entryLbl">Entry</span><strong id="entryVal">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="slLbl">Stop loss</span><strong id="slVal" class="neg">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="tp1Lbl">Target (TP1)</span><strong id="tp1Val" class="pos">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="rrLbl">Risk / reward</span><strong id="rrVal">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="entryLbl">Entry</span><strong id="entryVal" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="slLbl">Stop loss</span><strong id="slVal" class="num neg">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="tp1Lbl">Target (TP1)</span><strong id="tp1Val" class="num pos">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="rrLbl">Risk / reward</span><strong id="rrVal" class="num">—</strong></div>
         </div>
 
         <div class="readouts">
-          <div class="readout"><span class="muted">RSI(14)</span><strong id="rsiReadout">—</strong></div>
-          <div class="readout"><span class="muted">MACD</span><strong id="macdReadout">—</strong></div>
-          <div class="readout"><span class="muted">ATR(14)</span><strong id="atrReadout">—</strong></div>
-          <div class="readout"><span class="muted">EMA20</span><strong id="ema20Readout">—</strong></div>
-          <div class="readout"><span class="muted">EMA50</span><strong id="ema50Readout">—</strong></div>
-          <div class="readout"><span class="muted">VWAP</span><strong id="vwapReadout">—</strong></div>
+          <div class="readout"><span class="muted">RSI(14)</span><strong id="rsiReadout" class="num">—</strong></div>
+          <div class="readout"><span class="muted">MACD</span><strong id="macdReadout" class="num">—</strong></div>
+          <div class="readout"><span class="muted">ATR(14)</span><strong id="atrReadout" class="num">—</strong></div>
+          <div class="readout"><span class="muted">EMA20</span><strong id="ema20Readout" class="num">—</strong></div>
+          <div class="readout"><span class="muted">EMA50</span><strong id="ema50Readout" class="num">—</strong></div>
+          <div class="readout"><span class="muted">VWAP</span><strong id="vwapReadout" class="num">—</strong></div>
         </div>
       </div>
 
@@ -99,7 +112,7 @@
           <span class="muted" data-i18n="scannerHint">Click a row to load it on the chart</span>
         </div>
         <div class="table-wrap">
-          <table class="scan-table">
+          <table class="scan-table" id="scanTable">
             <thead>
               <tr>
                 <th data-i18n="colAsset">Asset</th>
@@ -119,8 +132,8 @@
       </div>
 
       <div class="card">
-        <div class="card-title"><h2 data-i18n="logTitle">Paper trades & log</h2>
-          <button id="clearLogBtn" class="btn-ghost" type="button" data-i18n="clearBtn">Clear</button>
+        <div class="card-title"><h2 data-i18n="logTitle">Activity log</h2>
+          <button id="clearLogBtn" class="btn-ghost" type="button" data-i18n="clearBtn">Clear log</button>
         </div>
         <div id="positionsWrap" class="table-wrap" hidden>
           <table class="scan-table">
@@ -141,17 +154,49 @@
           <div class="muted" data-i18n="logEmpty">No paper trades yet.</div>
         </div>
       </div>
+
+      <div class="card" id="historyCard">
+        <div class="card-title">
+          <h2 data-i18n="histTitle">Paper trade history</h2>
+          <div class="row-actions">
+            <button id="exportHistBtn" class="btn-ghost" type="button" data-i18n="exportBtn">Export CSV</button>
+            <button id="clearHistBtn" class="btn-ghost" type="button" data-i18n="clearHistBtn">Clear history</button>
+          </div>
+        </div>
+        <div class="hist-summary">
+          <div class="metric"><span class="muted" data-i18n="histClosedLbl">Closed trades</span><strong id="histCount" class="num">0</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histWinLbl">Win rate</span><strong id="histWin" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histPnlLbl">Net P&amp;L</span><strong id="histPnl" class="num">—</strong></div>
+        </div>
+        <div class="table-wrap" id="histWrap" hidden>
+          <table class="scan-table" id="histTable">
+            <thead>
+              <tr>
+                <th data-i18n="colClosedAt">Closed</th>
+                <th data-i18n="colAsset">Asset</th>
+                <th data-i18n="colSide">Side</th>
+                <th data-i18n="colEntry">Entry</th>
+                <th data-i18n="colExit">Exit</th>
+                <th data-i18n="colPnl">P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody id="histBody"></tbody>
+          </table>
+        </div>
+        <p id="histEmpty" class="muted small hist-empty" data-i18n="histEmpty">No closed paper trades yet. Open one from the risk panel, then close it to record the result here.</p>
+        <p class="muted small" data-i18n="histNote">Saved in this browser only. Export CSV keeps a copy outside the browser.</p>
+      </div>
     </section>
 
     <!-- Side column -->
     <aside class="col-side">
       <div class="card">
         <div class="card-title"><h2 data-i18n="tickerTitle">Market snapshot</h2></div>
-        <div class="kv"><span class="muted" data-i18n="lastLbl">Last</span><strong id="tickerLast">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="chgLbl">24h change</span><strong id="tickerChg">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="highLbl">24h high</span><strong id="tickerHigh">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="lowLbl">24h low</span><strong id="tickerLow">—</strong></div>
-        <div class="kv"><span class="muted" id="volLblEl">24h volume</span><strong id="tickerVol">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="lastLbl">Last</span><strong id="tickerLast" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="chgLbl">24h change</span><strong id="tickerChg" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="highLbl">24h high</span><strong id="tickerHigh" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="lowLbl">24h low</span><strong id="tickerLow" class="num">—</strong></div>
+        <div class="kv"><span class="muted" id="volLblEl">24h volume</span><strong id="tickerVol" class="num">—</strong></div>
       </div>
 
       <div class="card">
@@ -174,10 +219,10 @@
           <span data-i18n="riskPctLbl">Risk per trade (%)</span>
           <input id="riskInput" type="number" min="0.1" max="10" step="0.1" value="1" inputmode="decimal" />
         </label>
-        <div class="kv"><span class="muted" data-i18n="riskAmtLbl">Risk amount</span><strong id="riskAmtVal">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="posSizeLbl">Position notional</span><strong id="posSizeVal">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="unitsLbl">Units</span><strong id="unitsVal">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="levLbl">Notional ÷ capital</span><strong id="levVal">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="riskAmtLbl">Risk amount</span><strong id="riskAmtVal" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="posSizeLbl">Position notional</span><strong id="posSizeVal" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="unitsLbl">Units</span><strong id="unitsVal" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="levLbl">Notional ÷ capital</span><strong id="levVal" class="num">—</strong></div>
         <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
         <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
       </div>

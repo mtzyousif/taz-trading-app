@@ -48,11 +48,16 @@
       return { id, symbol: base + "/" + quote, base, quote, kind: "crypto" };
     }),
     timeframes: { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D" },
+    maxCandlePage: 300,
+    paging: true,
 
-    async fetchCandles(instrumentId, timeframe, limit) {
+    /* opts.beforeTs asks for candles older than that timestamp (OKX "after"),
+       which is how the weekly/monthly views reach further back than one page. */
+    async fetchCandles(instrumentId, timeframe, limit, opts) {
       const bar = this.timeframes[timeframe];
       if (!bar) throw new Error("OKX does not support " + timeframe);
-      const raw = await getJson(`${API}/market/candles?instId=${instrumentId}&bar=${bar}&limit=${limit || 200}`);
+      const before = opts && opts.beforeTs ? `&after=${opts.beforeTs}` : "";
+      const raw = await getJson(`${API}/market/candles?instId=${instrumentId}&bar=${bar}&limit=${Math.min(limit || 200, 300)}${before}`);
       return raw
         .map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]), closed: r[8] === "1" }))
         .filter((c) => c.closed)

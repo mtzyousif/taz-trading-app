@@ -42,6 +42,8 @@
     defaultInstrument: "XXBTZUSD",
     instruments: Object.keys(PAIRS).map((id) => Object.assign({ id }, PAIRS[id])),
     timeframes: { "1m": 1, "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440 },
+    maxCandlePage: 720,
+    paging: false,
 
     async fetchCandles(instrumentId, timeframe) {
       const interval = this.timeframes[timeframe];
@@ -63,9 +65,20 @@
       const key = Object.keys(result)[0];
       const tk = result[key];
       if (!tk) throw new Error("Kraken returned no ticker");
+      /* Kraken's ticker "o" is today's opening price, not the price 24h ago, so
+         the 24h change is measured from the hourly candles instead. */
+      let open24h = Number(tk.o);
+      try {
+        const ohlc = await getJson(`${API}/OHLC?pair=${instrumentId}&interval=60`);
+        const okey = Object.keys(ohlc).find((k) => k !== "last");
+        const rows = okey ? ohlc[okey] : [];
+        if (rows.length > 24) open24h = Number(rows[rows.length - 25][4]);
+      } catch (e) {
+        /* keep the daily open if the hourly series is unavailable */
+      }
       return {
         last: Number(tk.c[0]),
-        open24h: Number(tk.o),
+        open24h,
         high24h: Number(tk.h[1]),
         low24h: Number(tk.l[1]),
         volume24h: Number(tk.v[1]),
