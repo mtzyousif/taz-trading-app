@@ -19,12 +19,24 @@
     "PAXG-USD": { symbol: "PAXG/USD", kind: "gold" }
   };
 
+  /* Coinbase does not return a server clock, so take it from the HTTP Date header
+     instead of trusting the device. */
+  let serverSkewMs = 0;
+  function serverNow() {
+    return Date.now() + serverSkewMs;
+  }
+
   async function getJson(url) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error("HTTP " + res.status);
+      const headerDate = res.headers.get("date");
+      if (headerDate) {
+        const ms = Date.parse(headerDate);
+        if (Number.isFinite(ms)) serverSkewMs = ms - Date.now();
+      }
       return await res.json();
     } finally {
       clearTimeout(timer);
@@ -58,7 +70,7 @@
         url += `&start=${new Date(start * 1000).toISOString()}&end=${new Date(end * 1000).toISOString()}`;
       }
       const raw = await getJson(url);
-      const nowSec = Date.now() / 1000;
+      const nowSec = serverNow() / 1000;
       // Coinbase rows are [time, low, high, open, close, volume], newest first
       return raw
         .map((r) => ({ t: Number(r[0]) * 1000, l: Number(r[1]), h: Number(r[2]), o: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }))

@@ -1,69 +1,139 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Taz Trading — Privacy Policy</title>
+  <title>سياسة الخصوصية — Taz Trading</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
     .doc { max-width: 780px; margin: 0 auto; padding: 28px 20px 60px; }
     .doc h1 { font-size: 1.5rem; margin-bottom: 6px; }
     .doc h2 { font-size: 1.05rem; margin: 22px 0 8px; }
-    .doc p, .doc li { color: #cbd5e1; font-size: 0.92rem; line-height: 1.7; }
+    .doc p, .doc li { color: #cbd5e1; font-size: 0.92rem; line-height: 1.8; }
     .doc ul { padding-inline-start: 22px; }
     .doc .back { display: inline-block; margin-bottom: 18px; font-size: 0.85rem; }
+    .doc code { font-size: 0.85rem; }
+    .doc .en { direction: ltr; text-align: left; margin-top: 44px; padding-top: 26px; border-top: 1px solid var(--border); }
+    .doc .en p, .doc .en li { line-height: 1.7; }
   </style>
 </head>
 <body>
   <main class="doc">
-    <a class='back' href='./'>← Back to Taz Trading</a>
-    <h1>Privacy Policy — Taz Trading</h1>
-    <p class="muted">Last updated: 13 December 2026</p>
+    <a class='back' href='./'>← رجوع إلى Taz Trading</a>
 
-    <h2>What the app does</h2>
-    <p>Taz Trading is a charting and risk-planning tool for crypto markets. It shows public market prices from the venue you choose, calculates technical indicators, and lets you plan a position size from your own capital and risk settings. It does not place orders and does not connect to any exchange account.</p>
+    <section dir="rtl">
+      <h1>سياسة الخصوصية — Taz Trading</h1>
+      <p class="muted">آخر تحديث: 14 ديسمبر 2026</p>
 
-    <h2>Data we collect</h2>
-    <p>We do not run a server for this app and we do not collect accounts, emails, or analytics. The app does not set advertising or tracking cookies.</p>
-    <p>Two things are stored in your own browser's local storage, on your device only:</p>
-    <ul>
-      <li>the paper trades you open, so they survive a page reload;</li>
-      <li>the closed-trade history and its P&amp;L, so it survives a reload too;</li>
-      <li>the activity log shown at the bottom of the page.</li>
-    </ul>
-    <p>Clearing the log inside the app, or clearing site data in your browser, deletes both. Nothing is uploaded anywhere.</p>
+      <h2>ما يفعله التطبيق</h2>
+      <p>Taz Trading أداة لعرض الشارت وحساب المخاطرة في أسواق العملات الرقمية. يعرض أسعار السوق العامة من المنصة التي تختارها، ويحسب المؤشرات الفنية، ويساعدك على تقدير حجم المركز من رأس مالك وإعدادات المخاطرة. لا يرسل أي أوامر ولا يتصل بأي حساب تداول.</p>
 
-    <h2>Market data</h2>
-    <p>Candles, prices and instrument lists are requested directly from your browser to the public market data API of the venue you select in the app header. Only one venue is contacted at a time, the one you picked:</p>
-    <ul>
-      <li>OKX: <code>www.okx.com/api/v5/market</code> and <code>/api/v5/public</code></li>
-      <li>Kraken: <code>api.kraken.com/0/public</code></li>
-      <li>Coinbase: <code>api.exchange.coinbase.com</code></li>
-    </ul>
-    <p>Those providers receive the usual technical request data, such as your IP address, as any website request does. We do not send your capital, risk settings, paper trades or anything else about you to them. There are no exchange accounts connected, no API keys stored, and no orders are ever placed.</p>
+      <h2>ما يُحفظ على جهازك</h2>
+      <p>لا يوجد خادم لهذا التطبيق، ولا نجمع حسابات أو بريداً أو إحصاءات استخدام، ولا نضع أي ملفات تعريف ارتباط إعلانية أو تتبعية. كل ما يلي محفوظ داخل متصفحك على جهازك فقط، ولا يُرفع إلى أي مكان.</p>
+      <p>في التخزين المحلي (localStorage)، لكل بيئة مفتاحها الخاص: النسخة الرئيسية تبدأ بـ<code>taz.mainnet.</code> ونسخة التجربة تبدأ بـ<code>taz.testnet.</code>، حتى لا تختلط بياناتهما:</p>
+      <ul>
+        <li>الصفقات الورقية المفتوحة، لتبقى بعد إعادة تحميل الصفحة؛</li>
+        <li>سجل الصفقات المغلقة ونتيجتها بالدولار؛</li>
+        <li>سجل النشاط، محفوظاً كمفتاح رسالة ومعاملاته لا كنص جاهز، حتى يتبع لغة الواجهة؛</li>
+        <li>المنصة التي اخترتها آخر مرة، ولغة الواجهة؛</li>
+        <li>إعدادات لوحة المخاطر: رأس المال، نسبة المخاطرة، نسبة الرسوم، ونسبة الانزلاق؛</li>
+        <li>علامة صغيرة تسجّل أن ترحيل المفاتيح القديمة تم مرة واحدة.</li>
+      </ul>
+      <p>وفي تخزين الجلسة (sessionStorage) نحفظ آخر شموع ناجحة لكل سوق وإطار، حتى تظهر لك فوراً مع علامة "بيانات قديمة" إن انقطع الاتصال. هذا يُمحى تلقائياً عند إغلاق التبويب.</p>
+      <p>زر "مسح" في سجل النشاط وزر "مسح السجل" في سجل الصفقات يحذفان ما يخصهما، ومسح بيانات الموقع من المتصفح يحذف كل ما سبق.</p>
 
-    <h2>Hosting</h2>
-    <p>The app is served as a static site by GitHub Pages. GitHub may keep standard server logs such as IP address, user agent and request timestamps to deliver the site and prevent abuse. We do not add analytics or advertising scripts on top of that.</p>
+      <h2>بيانات السوق</h2>
+      <p>الشموع والأسعار وقوائم الأسواق تُطلب مباشرة من متصفحك إلى واجهة البيانات العامة للمنصة التي تختارها من الترويسة، ومنصة واحدة فقط في كل مرة:</p>
+      <ul>
+        <li>OKX: <code>www.okx.com/api/v5</code></li>
+        <li>Kraken: <code>api.kraken.com/0/public</code></li>
+        <li>Coinbase: <code>api.exchange.coinbase.com</code></li>
+      </ul>
+      <p>تصل إلى هذه الجهات بيانات الطلب التقنية المعتادة، مثل عنوان IP، كما يحدث في أي طلب موقع. لا نرسل إليها رأس مالك ولا إعدادات مخاطرتك ولا صفقاتك الورقية ولا أي شيء عنك. لا توجد حسابات تداول موصولة، ولا مفاتيح API محفوظة، ولا تُرسل أي أوامر.</p>
 
-    <h2>Pi Network sign-in</h2>
-    <p>The page loads the Pi SDK script from Pi's own servers (<code>sdk.minepi.com</code>), so that request reaches Pi Network whether or not you sign in. Pi sign-in is not active yet: the app is not registered in the Pi Developer Portal, so the header button is labelled "soon" and explains itself instead of signing you in. Once the app is registered, opening it inside Pi Browser and choosing "Sign in with Pi" makes the Pi SDK ask Pi Network to authenticate you. The app then shows your Pi username in the header. We do not store it on a server and we do not request wallet or payment scopes. If you never press that button, no Pi data is requested at all.</p>
+      <h2>الاستضافة</h2>
+      <p>التطبيق موقع ثابت يُقدَّم عبر GitHub Pages. قد يحتفظ GitHub بسجلات الخادم المعتادة مثل عنوان IP ونوع المتصفح ووقت الطلب لتقديم الموقع ومنع إساءة الاستخدام. لا نضيف فوق ذلك أي إحصاءات أو إعلانات.</p>
 
-    <h2>Your choices</h2>
-    <ul>
-      <li>You can use the app without signing in.</li>
-      <li>You can clear the log with its Clear button and the closed-trade history with Clear history, at any time.</li>
-      <li>You can switch venue at any time in the header; only the venue you select is contacted.</li>
-      <li>You can block the market data request with a browser extension or by going offline; the app then shows the last data it loaded, or an empty state.</li>
-    </ul>
+      <h2>Pi Network</h2>
+      <p>الصفحة تحمّل مكتبة Pi من خوادم Pi نفسها (<code>sdk.minepi.com</code>)، فيصل ذلك الطلب إلى Pi سواء سجّلت الدخول أم لا. تسجيل الدخول بـ Pi غير مفعّل في هذه النسخة: الزر مكتوب عليه "قريباً" ويشرح ذلك بدلاً من تسجيل الدخول، ولا يُطلب أي بيانات من Pi. لا نخزّن اسم مستخدم Pi ولا نطلب صلاحيات محفظة أو دفع.</p>
 
-    <h2>Contact</h2>
-    <p>Questions about this policy: the app is published from the project repository <code>mtzyousif/taz-trading-app</code> on GitHub, where an issue can be opened.</p>
+      <h2>خياراتك</h2>
+      <ul>
+        <li>يمكنك استخدام التطبيق بلا تسجيل دخول.</li>
+        <li>يمكنك مسح سجل النشاط وسجل الصفقات في أي وقت من داخل التطبيق.</li>
+        <li>يمكنك تبديل المنصة من الترويسة في أي وقت؛ لا تُتصل إلا المنصة التي تختارها.</li>
+        <li>يمكنك منع طلب بيانات السوق بحجب الشبكة؛ يعرض التطبيق عندئذ آخر بيانات محفوظة مع علامة أنها قديمة.</li>
+      </ul>
 
-    <h2>Trademarks</h2>
-    <p>This app works on the Pi Network. Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.</p>
+      <h2>العملة</h2>
+      <p>المبالغ المعروضة بالدولار الأمريكي. أزواج OKX مقتبسة بـUSDT، وأزواج Kraken وCoinbase بالدولار، لذا لا تُجمع نتائج منصتين في رقم واحد.</p>
 
-    <h2>Not financial advice</h2>
-    <p>Taz Trading is an educational tool. Signals, scores, and levels are mechanical calculations on public price data. They are not recommendations and they are not a forecast. Trading involves substantial risk of loss.</p>
+      <h2>التواصل</h2>
+      <p>لأي سؤال عن هذه السياسة: التطبيق منشور من مستودع المشروع <code>mtzyousif/taz-trading-app</code> على GitHub، ويمكن فتح مشكلة (issue) هناك.</p>
+
+      <h2>العلامات التجارية</h2>
+      <p>هذا التطبيق يعمل على شبكة Pi. Pi وPi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.</p>
+
+      <h2>ليست نصيحة مالية</h2>
+      <p>Taz Trading أداة تعليمية. الإشارات والدرجات والمستويات حسابات آلية على بيانات أسعار عامة، وليست توصيات ولا توقعات. التداول ينطوي على خطر خسارة كبير.</p>
+    </section>
+
+    <section class="en" lang="en" dir="ltr">
+      <h1>Privacy Policy — Taz Trading</h1>
+      <p class="muted">Last updated: 14 December 2026</p>
+
+      <h2>What the app does</h2>
+      <p>Taz Trading is a charting and risk-planning tool for crypto markets. It shows public market prices from the venue you choose, calculates technical indicators, and helps you size a position from your own capital and risk settings. It does not place orders and does not connect to any exchange account.</p>
+
+      <h2>What is stored on your device</h2>
+      <p>There is no server for this app. We collect no accounts, no emails and no usage analytics, and we set no advertising or tracking cookies. Everything below stays in your own browser on your own device and is never uploaded.</p>
+      <p>In local storage, each build has its own key prefix: the Mainnet build uses <code>taz.mainnet.</code> and the Testnet build uses <code>taz.testnet.</code>, so their data cannot mix:</p>
+      <ul>
+        <li>the paper trades you open, so they survive a reload;</li>
+        <li>the closed-trade history and its result in dollars;</li>
+        <li>the activity log, stored as a message key and its parameters rather than a finished sentence, so it follows the interface language;</li>
+        <li>the venue you picked last, and the interface language;</li>
+        <li>the risk panel settings: capital, risk per trade, fee and slippage percentages;</li>
+        <li>a small flag recording that the one-time migration of the old shared keys already ran.</li>
+      </ul>
+      <p>In session storage we keep the last successful candles per market and timeframe, so they can be shown immediately with a "stale data" mark if the network drops. That is cleared when the tab closes.</p>
+      <p>The Clear button in the activity log and Clear history in the trade log delete their own data, and clearing site data in your browser deletes all of it.</p>
+
+      <h2>Market data</h2>
+      <p>Candles, prices and instrument lists are requested directly from your browser to the public market data API of the venue you select in the header, one venue at a time:</p>
+      <ul>
+        <li>OKX: <code>www.okx.com/api/v5</code></li>
+        <li>Kraken: <code>api.kraken.com/0/public</code></li>
+        <li>Coinbase: <code>api.exchange.coinbase.com</code></li>
+      </ul>
+      <p>Those providers receive the usual technical request data, such as your IP address, as any website request does. We do not send them your capital, your risk settings, your paper trades or anything else about you. No exchange accounts are connected, no API keys are stored, and no orders are ever placed.</p>
+
+      <h2>Hosting</h2>
+      <p>The app is a static site served by GitHub Pages. GitHub may keep standard server logs such as IP address, user agent and request timestamps to deliver the site and prevent abuse. We add no analytics or advertising on top of that.</p>
+
+      <h2>Pi Network</h2>
+      <p>The page loads the Pi SDK from Pi's own servers (<code>sdk.minepi.com</code>), so that request reaches Pi whether or not you sign in. Pi sign-in is not enabled in this build: the button says "soon" and explains itself instead of signing you in, and no Pi data is requested. We do not store a Pi username and we do not request wallet or payment scopes.</p>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li>You can use the app without signing in.</li>
+        <li>You can clear the activity log and the closed-trade history from inside the app at any time.</li>
+        <li>You can switch venue in the header at any time; only the venue you select is contacted.</li>
+        <li>You can block the market data request by going offline; the app then shows the last data it saved, marked as stale.</li>
+      </ul>
+
+      <h2>Currency</h2>
+      <p>Amounts are shown in US dollars. OKX pairs quote in USDT while Kraken and Coinbase quote in USD, so results from two venues are not one number.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about this policy: the app is published from the project repository <code>mtzyousif/taz-trading-app</code> on GitHub, where an issue can be opened.</p>
+
+      <h2>Trademarks</h2>
+      <p>This app works on the Pi Network. Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.</p>
+
+      <h2>Not financial advice</h2>
+      <p>Taz Trading is an educational tool. Signals, scores and levels are mechanical calculations on public price data. They are not recommendations and they are not a forecast. Trading involves substantial risk of loss.</p>
+    </section>
   </main>
 </body>
 </html>

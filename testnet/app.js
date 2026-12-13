@@ -30,7 +30,35 @@ const STORE_VENUE = NS + "venue.v1";
 const STORE_HISTORY = NS + "history.v1";
 const STORE_LANG = NS + "lang.v1";
 const STORE_MIGRATED = NS + "migrated.v1";
+const STORE_RISK = NS + "risk.v1";
 const HIST_CAP = 1000;
+
+/* Capital, risk percentage, fee and slippage are kept so the plan survives a
+   reload, which is why the privacy page lists them. */
+function loadRiskSettings() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(STORE_RISK) || "null"); } catch (e) { raw = null; }
+  if (!raw) return;
+  const set = (id, value) => {
+    const el = $(id);
+    if (el && value !== undefined && value !== null && Number.isFinite(Number(value))) el.value = String(value);
+  };
+  set("capitalInput", raw.capital);
+  set("riskInput", raw.riskPct);
+  set("feeInput", raw.fee);
+  set("slipInput", raw.slip);
+}
+
+function saveRiskSettings() {
+  try {
+    localStorage.setItem(STORE_RISK, JSON.stringify({
+      capital: inputNumber($("capitalInput"), 1000),
+      riskPct: inputNumber($("riskInput"), 1),
+      fee: inputNumber($("feeInput"), 0),
+      slip: inputNumber($("slipInput"), 0)
+    }));
+  } catch (e) { /* ignore */ }
+}
 
 function migrateStorage() {
   try {
@@ -57,6 +85,8 @@ const DERIVED_TF = {
 const TF_BAR_MS = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "6h": 216e5, "1d": 864e5, "1W": 6048e5, "1M": 2592e6 };
 const DATE_AXIS_TF = { "4h": 1, "1d": 1, "1W": 1, "1M": 1 };
 const DERIVED_CACHE_TTL_MS = 300000;
+const SCAN_REFRESH_MS = 300000;
+const SCAN_TIMEOUT_MS = 6000;
 
 const I18N = {
   ar: {
@@ -84,17 +114,17 @@ const I18N = {
     colSide: "النوع",
     colNow: "السعر الحالي",
     colPnl: "الربح/الخسارة",
-    scannerLoading: "جارٍ فحص ٦ أسواق على إطاري 5m و 1h…",
+    scannerLoading: "جارٍ فحص الأسواق على إطاري 5m و 1h…",
     logTitle: "الصفقات الورقية والسجل",
     clearBtn: "مسح",
     logEmpty: "لا يوجد نشاط بعد.",
     tickerTitle: "لمحة عن السوق",
     lastLbl: "آخر سعر",
-    chgLbl: "تغير ٢٤ ساعة",
-    highLbl: "أعلى ٢٤ ساعة",
-    lowLbl: "أدنى ٢٤ ساعة",
-    volLblQuote: "حجم ٢٤ ساعة (عملة التسعير)",
-    volLblBase: "حجم ٢٤ ساعة (الأصل)",
+    chgLbl: "تغير 24 ساعة",
+    highLbl: "أعلى 24 ساعة",
+    lowLbl: "أدنى 24 ساعة",
+    volLblQuote: "حجم 24 ساعة (عملة التسعير)",
+    volLblBase: "حجم 24 ساعة (الأصل)",
     venueLbl: "المنصة",
     venueNote: "بيانات من الواجهة العامة للمنصة، بدون مفاتيح ولا حساب.",
     scanVenue: (v) => `ماسح الفرص — ${num(v)}`,
@@ -129,6 +159,20 @@ const I18N = {
     reasonManual: "إغلاق يدوي",
     logCloseStale: (name) => `تعذر جلب سعر حديث لصفقة ${num(name)}؛ أُغلقت على آخر سعر معروف.`,
     histAvgRLbl: "متوسط R",
+    confirmTitle: "تأكيد",
+    confirmOkBtn: "نعم، متابعة",
+    logCsvShared: "تم تصدير السجل عبر مشاركة الملف.",
+    logCsvSaved: "تم تنزيل ملف CSV.",
+    logCsvCopied: "تم نسخ CSV إلى الحافظة.",
+    logCsvManual: "المتصفح منع التنزيل والنسخ، فظهر نص CSV في الصفحة لتنسخه يدوياً.",
+    logHistCleared: "تم مسح سجل الصفقات المغلقة.",
+    csvHint: "نص CSV للنسخ اليدوي",
+    moneyNote: "المبالغ بالدولار الأمريكي. أزواج OKX مقتبسة بـUSDT، وKraken وCoinbase بالدولار، فلا تُجمع نتائج منصتين في رقم واحد.",
+    chartSummary: (sym, tf, price, bias, sl, tp) => `شارت ${num(sym)} على إطار ${num(tf)}: آخر سعر ${price}، الميل ${bias}، وقف ${sl}، هدف ${tp}.`,
+    chartAria: "شارت السعر",
+    scanLast: (t2) => `آخر فحص ${num(t2)}`,
+    logVenueFallback: (from, to) => `تعذر الوصول إلى ${num(from)}، تم التبديل إلى ${num(to)}.`,
+    cachedData: (t2) => `بيانات محفوظة من ${num(t2)} — الشبكة غير متاحة الآن.`,
     histMaxDDLbl: "أقصى تراجع",
     disclaimer: "أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.",
     privacyLink: "سياسة الخصوصية",
@@ -154,8 +198,8 @@ const I18N = {
     statusStale: (ts) => `تعذر التحديث — تُعرض آخر بيانات ناجحة (${num(timeStr(ts))})`,
     scanDone: (n) => `تم فحص ${n} سوقاً.`,
     logRefreshed: (venue, name, tf) => `تم تحديث ${num(name)} (${num(tf)}) من ${num(venue)}.`,
-    logOpened: (side, name, price, venue) => `صفقة ورقية ${side} على ${num(name)} (${num(venue)}) عند ${num(price)}.`,
-    logClosed: (name, pnl, reason) => `تم إغلاق صفقة ${num(name)} (${reason}) — النتيجة ${pnl}.`,
+    logOpened: (sideKey, name, price, venue) => `صفقة ورقية ${I18N.ar[sideKey] || sideKey} على ${num(name)} (${num(venue)}) عند ${num(price)}.`,
+    logClosed: (name, pnl, reasonKey) => `تم إغلاق صفقة ${num(name)} (${I18N.ar[reasonKey] || reasonKey}) — النتيجة ${pnl}.`,
     logCleared: "تم مسح السجل والصفقات الورقية.",
     logPi: (u, env) => `تم تسجيل الدخول بـ Pi باسم ${num(u)} (${env}).`,
     logPiOff: "تسجيل الدخول بـ Pi يعمل داخل متصفح Pi فقط، بعد تسجيل التطبيق في بوابة مطوري Pi.",
@@ -273,6 +317,20 @@ const I18N = {
     reasonManual: "manual close",
     logCloseStale: (name) => `No fresh price for ${name}; closed at the last known price.`,
     histAvgRLbl: "Average R",
+    confirmTitle: "Confirm",
+    confirmOkBtn: "Yes, continue",
+    logCsvShared: "Exported the log through the share sheet.",
+    logCsvSaved: "Downloaded the CSV file.",
+    logCsvCopied: "Copied the CSV to the clipboard.",
+    logCsvManual: "The browser blocked download and clipboard, so the CSV text is shown on the page to copy by hand.",
+    logHistCleared: "Cleared the closed-trade history.",
+    csvHint: "CSV text for manual copy",
+    moneyNote: "Amounts are in US dollars. OKX pairs quote in USDT while Kraken and Coinbase quote in USD, so results from two venues are not one number.",
+    chartSummary: (sym, tf, price, bias, sl, tp) => `${sym} chart on ${tf}: last price ${price}, bias ${bias}, stop ${sl}, target ${tp}.`,
+    chartAria: "Price chart",
+    scanLast: (t2) => `Last scan ${num(t2)}`,
+    logVenueFallback: (from, to) => `${from} could not be reached, switched to ${to}.`,
+    cachedData: (t2) => `Saved data from ${num(t2)} - the network is unavailable right now.`,
     histMaxDDLbl: "Max drawdown",
     disclaimer: "Educational tool. Market data comes from the public market API of the venue selected in the header (OKX, Kraken or Coinbase), unauthenticated. No orders are placed, no exchange keys are stored. Nothing here is financial advice.",
     privacyLink: "Privacy policy",
@@ -298,8 +356,8 @@ const I18N = {
     statusStale: (ts) => `Refresh failed — showing the last good data (${timeStr(ts)})`,
     scanDone: (n) => `Scanned ${n} markets.`,
     logRefreshed: (venue, name, tf) => `Refreshed ${name} (${tf}) from ${venue}.`,
-    logOpened: (side, name, price, venue) => `Opened paper ${side} on ${name} (${venue}) at ${price}.`,
-    logClosed: (name, pnl, reason) => `Closed paper trade on ${name} (${reason}) — result ${pnl}.`,
+    logOpened: (sideKey, name, price, venue) => `Opened paper ${I18N.en[sideKey] || sideKey} on ${name} (${venue}) at ${price}.`,
+    logClosed: (name, pnl, reasonKey) => `Closed paper trade on ${name} (${I18N.en[reasonKey] || reasonKey}) — result ${pnl}.`,
     logCleared: "Cleared the log and all paper trades.",
     logPi: (u, env) => `Signed in with Pi as ${u} (${env}).`,
     logPiOff: "Pi sign-in works inside Pi Browser only, once the app is registered in the Pi Developer Portal.",
@@ -409,6 +467,12 @@ function decimalsFor(v) {
   return 5;
 }
 
+/* Names, venue labels and timeframes can come back from storage, so anything
+   interpolated into innerHTML goes through this. */
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function fmtPrice(v, dec) {
   if (!Number.isFinite(v)) return "—";
   const d = typeof dec === "number" ? dec : decimalsFor(v);
@@ -512,7 +576,23 @@ async function fetchDailyHistory(v, instrumentId, wantDays) {
 }
 
 /* ---------------- data ---------------- */
-async function getCandles(venueId, instrumentId, timeframe) {
+const CACHE_PREFIX = "taz.candles.";
+
+function saveCandleCache(key, data) {
+  try { sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ at: Date.now(), data })); } catch (e) { /* quota or blocked */ }
+}
+
+function readCandleCache(key) {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(CACHE_PREFIX + key) || "null");
+    if (!raw || !Array.isArray(raw.data) || raw.data.length < 30) return null;
+    return raw;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function getCandles(venueId, instrumentId, timeframe, opts) {
   const v = venueById(venueId);
   if (!v) throw new Error("Unknown venue: " + venueId);
   const key = venueId + "|" + instrumentId + "|" + timeframe;
@@ -544,6 +624,7 @@ async function getCandles(venueId, instrumentId, timeframe) {
   }
   if (!candles || candles.length < 30) throw new Error(v.name + " returned too few candles");
   candleCache.set(key, { at: Date.now(), data: candles });
+  if (opts && opts.persist) saveCandleCache(key, candles);
   return candles;
 }
 
@@ -1152,14 +1233,36 @@ function drawChart() {
     ctx.moveTo(x, padT);
     ctx.lineTo(x, padT + plotH);
     ctx.stroke();
-    const label = `O ${fmtPrice(c.o)}  H ${fmtPrice(c.h)}  L ${fmtPrice(c.l)}  C ${fmtPrice(c.c)}`;
+    const gi = offset + hoverIndex;
+    const prev = gi > 0 ? candles[gi - 1] : null;
+    const chg = prev && prev.c ? ((c.c - prev.c) / prev.c) * 100 : null;
+    const when = stampStr(c.t, state.bar);
+    const line1 = when + (chg === null ? "" : "  " + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%");
+    const line2 = `O ${fmtPrice(c.o)}  H ${fmtPrice(c.h)}  L ${fmtPrice(c.l)}  C ${fmtPrice(c.c)}`;
     ctx.font = "11px Tahoma, sans-serif";
-    const tw = ctx.measureText(label).width;
+    const tw = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width);
     ctx.fillStyle = "rgba(12, 18, 29, 0.92)";
-    ctx.fillRect(padL + plotW - tw - 12, padT + 2, tw + 12, 18);
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(padL + plotW - tw - 12, padT + 2, tw + 12, 34);
+    ctx.fillStyle = "#93a4bc";
     ctx.textAlign = "right";
-    ctx.fillText(label, padL + plotW - 6, padT + 11);
+    ctx.fillText(line1, padL + plotW - 6, padT + 12);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillText(line2, padL + plotW - 6, padT + 27);
+  }
+}
+
+let drawQueued = false;
+function scheduleDraw() {
+  if (drawQueued) return;
+  drawQueued = true;
+  const run = () => { if (!drawQueued) return; drawQueued = false; drawChart(); };
+  /* requestAnimationFrame is paused while the tab is hidden and is not guaranteed
+     in every WebView, so the timer is a fallback rather than the only path. */
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(run);
+    setTimeout(run, 90);
+  } else {
+    setTimeout(run, 16);
   }
 }
 
@@ -1187,7 +1290,7 @@ canvas.addEventListener("mousemove", (e) => {
     return;
   }
   const idx = indexAt(e.clientX);
-  if (idx !== hoverIndex) { hoverIndex = idx; drawChart(); }
+  if (idx !== hoverIndex) { hoverIndex = idx; scheduleDraw(); }
 });
 canvas.addEventListener("mouseleave", () => {
   hoverIndex = null;
@@ -1209,7 +1312,8 @@ canvas.addEventListener("dblclick", (e) => {
   resetChartView();
 });
 canvas.addEventListener("wheel", (e) => {
-  if (!(e.ctrlKey || e.metaKey)) return;
+  /* A plain wheel over the plot now zooms it. Ctrl/cmd still works, and the page
+     scrolls normally everywhere outside the canvas. */
   e.preventDefault();
   zoomBy(e.deltaY > 0 ? 1.18 : 0.85, anchorRatioAt(e.clientX));
 }, { passive: false });
@@ -1219,6 +1323,8 @@ canvas.addEventListener("wheel", (e) => {
    moves and two-finger pinches are taken over by the chart. */
 let touchState = null;
 let lastTap = { t: 0, x: 0, y: 0 };
+let longPressTimer = null;
+const LONG_PRESS_MS = 420;
 function touchDist(a, b) {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 }
@@ -1231,7 +1337,16 @@ canvas.addEventListener("touchstart", (e) => {
   }
   if (e.touches.length === 1) {
     const tp = e.touches[0];
+    hoverIndex = null;
     touchState = { mode: "tap", x0: tp.clientX, y0: tp.clientY, x: tp.clientX, acc: 0, t: Date.now() };
+    /* Press and hold to inspect a candle: there is no hover on a phone. */
+    clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(() => {
+      if (!touchState || touchState.mode !== "tap") return;
+      touchState.mode = "inspect";
+      hoverIndex = indexAt(touchState.x);
+      scheduleDraw();
+    }, LONG_PRESS_MS);
   }
 }, { passive: false });
 
@@ -1247,6 +1362,12 @@ canvas.addEventListener("touchmove", (e) => {
   }
   if (e.touches.length !== 1) return;
   const tp = e.touches[0];
+  if (touchState.mode === "inspect") {
+    e.preventDefault();
+    const idx = indexAt(tp.clientX);
+    if (idx !== hoverIndex) { hoverIndex = idx; scheduleDraw(); }
+    return;
+  }
   const dx = tp.clientX - touchState.x;
   const dy = tp.clientY - touchState.y0;
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
@@ -1267,6 +1388,7 @@ canvas.addEventListener("touchmove", (e) => {
 }, { passive: false });
 
 canvas.addEventListener("touchend", (e) => {
+  clearTimeout(longPressTimer);
   if (!touchState) return;
   const wasTap = touchState.mode === "tap";
   const t0 = touchState.t;
@@ -1283,7 +1405,7 @@ canvas.addEventListener("touchend", (e) => {
   }
   if (now - t0 < 0) return;
 });
-canvas.addEventListener("touchcancel", () => { touchState = null; });
+canvas.addEventListener("touchcancel", () => { clearTimeout(longPressTimer); touchState = null; });
 
 /* ---------------- rendering ---------------- */
 function renderTicker() {
@@ -1348,10 +1470,15 @@ function renderAnalysis() {
     const li = document.createElement("li");
     const stateLabel = f.side === "long" ? t("stLong") : f.side === "short" ? t("stShort") : t("stFlat");
     const cls = f.side === "long" ? "pos" : f.side === "short" ? "neg" : "muted";
-    li.innerHTML = `<span>${t(f.key)} <span class="muted">${f.detail}</span></span><span class="st ${cls}">${stateLabel}</span>`;
+    li.innerHTML = `<span>${esc(t(f.key))} <span class="muted">${esc(f.detail)}</span></span><span class="st ${cls}">${esc(stateLabel)}</span>`;
     list.appendChild(li);
   });
   $("scoreTotal").textContent = a.alignment + "%";
+  if ($("chartSummary")) {
+    $("chartSummary").textContent = t("chartSummary", instrumentSymbol(state.instId), TIMEFRAME_LABELS[state.bar],
+      num(fmtPrice(a.entry)), t(a.bias === "long" ? "biasLong" : a.bias === "short" ? "biasShort" : "biasNeutral"),
+      num(fmtPrice(a.sl)), num(fmtPrice(a.tp1)));
+  }
   if ($("spotShortNote")) $("spotShortNote").hidden = a.bias !== "short";
   if ($("emaShortNote")) $("emaShortNote").hidden = !!a.ema50Ready;
   if ($("vwapLblEl")) {
@@ -1368,8 +1495,8 @@ function renderAnalysis() {
 
 function updateRisk() {
   const a = state.analysis;
-  const cap = parseFloat($("capitalInput").value) || 0;
-  const pctRaw = parseFloat($("riskInput").value) || 0;
+  const cap = inputNumber($("capitalInput"), 0) || 0;
+  const pctRaw = inputNumber($("riskInput"), 0) || 0;
   const pct = clampRiskPct(pctRaw);
   const riskAmt = cap * (pct / 100);
   const rangeWarn = $("riskRangeWarn");
@@ -1381,6 +1508,7 @@ function updateRisk() {
   if ($("openRiskVal")) $("openRiskVal").textContent = openRisk > 0 ? "$" + fmtMoney(openRisk) + " · " + openPct.toFixed(1) + "%" : "—";
   const capWarn = $("riskCapWarn");
   if (capWarn) capWarn.hidden = !(openPct > 6);
+  saveRiskSettings();
   $("riskAmtVal").textContent = "$" + fmtMoney(riskAmt);
   if (!a) {
     $("posSizeVal").textContent = "—";
@@ -1415,7 +1543,7 @@ function renderPositions() {
     const pnl = p.side === "long" ? (mark - p.entry) * p.units : (p.entry - mark) * p.units;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${p.name}</strong><br><span class="muted">${p.venueName || ""} · ${p.tf}</span></td>
+      <td><strong>${esc(p.name)}</strong><br><span class="muted">${esc(p.venueName || "")} · ${esc(p.tf)}</span></td>
       <td class="${p.side === "long" ? "pos" : "neg"}">${p.side === "long" ? t("biasLong") : t("biasShort")}</td>
       <td class="num">${fmtPrice(p.entry)}</td>
       <td class="num">${fmtPrice(mark)}</td>
@@ -1446,9 +1574,24 @@ function renderLog() {
     span.className = "t";
     span.textContent = `[${timeStr(entry.at)}] `;
     d.appendChild(span);
-    d.appendChild(document.createTextNode(entry.text));
+    const key = entry && entry.key;
+    const known = typeof key === "string" && (typeof I18N.ar[key] !== "undefined" || typeof I18N.en[key] !== "undefined");
+    d.appendChild(document.createTextNode(known ? t.apply(null, [key].concat(entry.args || [])) : ""));
     box.appendChild(d);
   });
+}
+
+/* Arabic keyboards produce Arabic-Indic digits and the Arabic decimal separator,
+   which parseFloat rejects. Normalise before reading any input. */
+const AR_DIGITS = { "\u0660": "0", "\u0661": "1", "\u0662": "2", "\u0663": "3", "\u0664": "4", "\u0665": "5", "\u0666": "6", "\u0667": "7", "\u0668": "8", "\u0669": "9", "\u06F0": "0", "\u06F1": "1", "\u06F2": "2", "\u06F3": "3", "\u06F4": "4", "\u06F5": "5", "\u06F6": "6", "\u06F7": "7", "\u06F8": "8", "\u06F9": "9", "\u066B": ".", "\u066C": "", ",": "", "\u00A0": "" };
+function toLatin(value) {
+  return String(value == null ? "" : value).replace(/[\u0660-\u0669\u06F0-\u06F9\u066B\u066C,\u00A0]/g, (ch) => (Object.prototype.hasOwnProperty.call(AR_DIGITS, ch) ? AR_DIGITS[ch] : ch));
+}
+
+function inputNumber(el, fallback) {
+  const raw = el ? toLatin(el.value).trim() : "";
+  const v = parseFloat(raw);
+  return Number.isFinite(v) ? v : fallback;
 }
 
 /* Signed numbers inside an Arabic sentence need their own isolate, or the sign
@@ -1457,8 +1600,12 @@ function num(v) {
   return "\u2066" + v + "\u2069";
 }
 
-function addLog(text) {
-  state.log.unshift({ at: Date.now(), text });
+/* Entries store the message key and its parameters, not a rendered string, so the
+   log follows a language switch. Entries from the old format have no key and are
+   dropped on load rather than shown in whichever language they were written in. */
+function addLog(key) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  state.log.unshift({ at: Date.now(), key: String(key), args: args });
   state.log = state.log.slice(0, 60);
   try { localStorage.setItem(STORE_LOG, JSON.stringify(state.log)); } catch (e) { /* storage full or blocked */ }
   renderLog();
@@ -1491,6 +1638,34 @@ function saveHistory() {
   try { localStorage.setItem(STORE_HISTORY, JSON.stringify(state.history)); } catch (e) { /* ignore */ }
 }
 
+/* window.confirm returns false when a WebView blocks dialogs, so the button just
+   did nothing. This uses the app's own modal and resolves with the answer. */
+function confirmAction(message) {
+  return new Promise((resolve) => {
+    const modal = $("confirmModal");
+    if (!modal) { resolve(typeof window.confirm === "function" ? window.confirm(message) : true); return; }
+    const text = $("confirmText");
+    if (text) text.textContent = message;
+    modal.hidden = false;
+    const okBtn = $("confirmOkBtn");
+    const cancelBtn = $("confirmCancelBtn");
+    const finish = (answer) => {
+      modal.hidden = true;
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      document.removeEventListener("keydown", onKey);
+      resolve(answer);
+    };
+    const onOk = () => finish(true);
+    const onCancel = () => finish(false);
+    const onKey = (e) => { if (e.key === "Escape") finish(false); };
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    document.addEventListener("keydown", onKey);
+    cancelBtn.focus();
+  });
+}
+
 function withTimeout(promise, ms) {
   return Promise.race([
     promise,
@@ -1509,8 +1684,8 @@ function clampRiskPct(pct) {
 function readCostInputs() {
   const feeEl = $("feeInput");
   const slipEl = $("slipInput");
-  const fee = Math.max(0, Math.min(5, parseFloat(feeEl ? feeEl.value : "0") || 0));
-  const slip = Math.max(0, Math.min(5, parseFloat(slipEl ? slipEl.value : "0") || 0));
+  const fee = Math.max(0, Math.min(5, inputNumber(feeEl, 0) || 0));
+  const slip = Math.max(0, Math.min(5, inputNumber(slipEl, 0) || 0));
   return { fee, slip };
 }
 
@@ -1525,13 +1700,13 @@ function openPaperTrade() {
   /* P0-1: a neutral reading has no direction. It used to fall through to a long
      because the side was "short" only for a short bias. */
   if (a.bias === "neutral") {
-    addLog(t("noTradeNeutral"));
+    addLog("noTradeNeutral");
     return;
   }
-  const cap = parseFloat($("capitalInput").value) || 0;
-  const pct = clampRiskPct(parseFloat($("riskInput").value));
+  const cap = inputNumber($("capitalInput"), 0) || 0;
+  const pct = clampRiskPct(inputNumber($("riskInput"), 0));
   if (cap <= 0 || pct <= 0) {
-    addLog(t("riskInvalid"));
+    addLog("riskInvalid");
     return;
   }
   const costs = readCostInputs();
@@ -1567,7 +1742,7 @@ function openPaperTrade() {
   state.positions.unshift(pos);
   savePositions();
   renderPositions();
-  addLog(t("logOpened", side === "long" ? t("biasLong") : t("biasShort"), pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName()));
+  addLog("logOpened", side === "long" ? "biasLong" : "biasShort", pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName());
 }
 
 function tradeFees(pos, exit) {
@@ -1631,9 +1806,9 @@ async function closePosition(id, opts) {
   savePositions();
   renderPositions();
   renderHistory();
-  const label = reason === "stop" ? t("reasonStop") : reason === "target" ? t("reasonTarget") : t("reasonManual");
-  addLog(t("logClosed", pos.name, num(`${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`), label));
-  if (stale) addLog(t("logCloseStale", pos.name));
+  const reasonKey = reason === "stop" ? "reasonStop" : reason === "target" ? "reasonTarget" : "reasonManual";
+  addLog("logClosed", pos.name, num(`${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`), reasonKey);
+  if (stale) addLog("logCloseStale", pos.name);
 }
 
 /* P0-3: a paper position is checked against the candles that formed after it was
@@ -1752,7 +1927,7 @@ function renderHistory() {
     const pnl = Number(x.pnl) || 0;
     tr.innerHTML = `
       <td>${dateTimeStr(x.closedAt)}</td>
-      <td><strong>${x.name}</strong><br><span class="muted">${x.venueName || ""} · ${x.tf || ""}</span></td>
+      <td><strong>${esc(x.name)}</strong><br><span class="muted">${esc(x.venueName || "")} · ${esc(x.tf || "")}</span></td>
       <td class="${x.side === "long" ? "pos" : "neg"}">${x.side === "long" ? t("biasLong") : t("biasShort")}</td>
       <td class="num">${fmtPrice(x.entry)}</td>
       <td class="num">${fmtPrice(x.exit)}</td>
@@ -1762,10 +1937,10 @@ function renderHistory() {
   });
 }
 
-function exportHistory() {
+async function exportHistory() {
   const h = state.history || [];
   if (!h.length) {
-    addLog(t("histNoData"));
+    addLog("histNoData");
     return;
   }
   const head = ["opened_at", "closed_at", "venue", "asset", "timeframe", "side", "entry", "stop", "target", "exit", "units", "pnl_usdt"];
@@ -1786,15 +1961,48 @@ function exportHistory() {
   const csv = [head].concat(rows)
     .map((r) => r.map((c) => `"${String(c === undefined || c === null ? "" : c).replace(/"/g, '""')}"`).join(","))
     .join("\r\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "taz-paper-trades-" + new Date().toISOString().slice(0, 10) + ".csv";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  const filename = "taz-paper-trades-" + new Date().toISOString().slice(0, 10) + ".csv";
+  /* Inside a WebView (the Pi Browser is one) an <a download> can be ignored
+     silently. Try the share sheet first, then the download, then the clipboard,
+     and only then put the text on screen so it can be copied by hand. */
+  if (navigator.canShare && typeof File === "function") {
+    try {
+      const file = new File([csv], filename, { type: "text/csv" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: t("exportBtn") });
+        addLog("logCsvShared");
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  try {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    addLog("logCsvSaved");
+    return;
+  } catch (e) { /* fall through */ }
+  try {
+    await navigator.clipboard.writeText(csv);
+    addLog("logCsvCopied");
+    return;
+  } catch (e) { /* fall through */ }
+  const box = $("csvBox");
+  if (box) {
+    box.value = csv;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    addLog("logCsvManual");
+  }
 }
 
 /* ---------------- scanner ---------------- */
@@ -1810,20 +2018,28 @@ async function runScanner(announce) {
     tfs.forEach((bar) => targets.push({ inst, bar }));
   });
   const rows = [];
+  let failures = 0;
   for (const tgt of targets) {
     try {
-      const candles = await getCandles(v.id, tgt.inst.id, tgt.bar);
-      const a = analyze(candles, tgt.bar);
-      if (a) rows.push({ inst: tgt.inst, bar: tgt.bar, a });
+      /* A scanner request must not hold the whole scan for the adapter's full
+         timeout, and a run of failures means the venue is unreachable. */
+      const candles = await withTimeout(getCandles(v.id, tgt.inst.id, tgt.bar), SCAN_TIMEOUT_MS);
+      if (!candles) { failures++; } else {
+        failures = 0;
+        const a = analyze(candles, tgt.bar);
+        if (a) rows.push({ inst: tgt.inst, bar: tgt.bar, a });
+      }
     } catch (e) {
-      /* skip this market and keep scanning */
+      failures++;
     }
+    if (failures >= 3) break;
     await new Promise((r) => setTimeout(r, gap));
   }
   rows.sort((x, y) => y.a.alignment - x.a.alignment);
   state.scanRows = rows.slice(0, 8);
+  if (rows.length) state.scanAt = Date.now();
   renderScanner();
-  if (announce) addLog(t("scanDone", rows.length));
+  if (announce) addLog("scanDone", rows.length);
 }
 
 function narrowView() {
@@ -1833,6 +2049,7 @@ function narrowView() {
 function renderScanner() {
   const body = $("scannerBody");
   const rows = state.scanRows || [];
+  if ($("scanStamp")) $("scanStamp").textContent = state.scanAt ? t("scanLast", timeStr(state.scanAt)) : "";
   body.innerHTML = "";
   if (!rows.length) {
     body.innerHTML = `<tr><td colspan="7" class="muted">${t("noData")}</td></tr>`;
@@ -1843,20 +2060,27 @@ function renderScanner() {
     tr.className = "scan-row";
     const cls = row.a.bias === "long" ? "pos" : row.a.bias === "short" ? "neg" : "muted";
     tr.innerHTML = `
-      <td><strong>${narrowView() ? row.inst.base || row.inst.symbol || row.inst.id : row.inst.symbol || row.inst.id}</strong></td>
-      <td>${TIMEFRAME_LABELS[row.bar]}</td>
+      <td><strong>${esc(narrowView() ? row.inst.base || row.inst.symbol || row.inst.id : row.inst.symbol || row.inst.id)}</strong></td>
+      <td>${esc(TIMEFRAME_LABELS[row.bar] || row.bar)}</td>
       <td class="${cls}"><strong>${row.a.bias === "long" ? t("biasLong") : row.a.bias === "short" ? t("biasShort") : t("biasNeutral")}</strong></td>
       <td>${row.a.alignment}%</td>
       <td class="num">${fmtPrice(row.a.entry)}</td>
       <td class="neg num">${fmtPrice(row.a.sl)}</td>
       <td class="pos num">${fmtPrice(row.a.tp1)}</td>
     `;
-    tr.addEventListener("click", () => {
+    const open = () => {
       state.instId = row.inst.id;
       state.bar = row.bar;
       $("assetSelect").value = row.inst.id;
       $("timeframeSelect").value = row.bar;
       loadMarket(true);
+    };
+    tr.addEventListener("click", open);
+    /* Rows are reachable and usable from the keyboard. */
+    tr.tabIndex = 0;
+    tr.setAttribute("role", "button");
+    tr.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
     });
     body.appendChild(tr);
   });
@@ -1965,6 +2189,13 @@ function hideChartMessage() {
   if (box) box.hidden = true;
 }
 
+function nextVenueId() {
+  const list = Object.keys(venues());
+  const idx = list.indexOf(state.venueId);
+  if (idx === -1) return null;
+  return list[(idx + 1) % list.length] || null;
+}
+
 async function loadMarket(userTriggered) {
   if (state.loading) return;
   state.loading = true;
@@ -1978,7 +2209,7 @@ async function loadMarket(userTriggered) {
 
   try {
     const [candles, ticker] = await Promise.all([
-      getCandles(state.venueId, state.instId, state.bar),
+      getCandles(state.venueId, state.instId, state.bar, { persist: true }),
       getTicker(state.venueId, state.instId).catch(() => null)
     ]);
     const prevCount = state.candles.length;
@@ -1989,6 +2220,7 @@ async function loadMarket(userTriggered) {
     state.ticker = ticker;
     state.analysis = analyze(candles, state.bar, ticker ? Number(ticker.last) : null);
     state.lastGoodAt = Date.now();
+    state.fallbackTried = false;
     hideChartMessage();
 
     const name = instrumentSymbol(state.instId);
@@ -2000,7 +2232,7 @@ async function loadMarket(userTriggered) {
     renderAnalysis();
     drawChart();
     updateZoomUi();
-    if (userTriggered) addLog(t("logRefreshed", venueName(), name, TIMEFRAME_LABELS[state.bar]));
+    if (userTriggered) addLog("logRefreshed", venueName(), name, TIMEFRAME_LABELS[state.bar]);
   } catch (err) {
     if (err && err.noHistory) {
       const tfLabel = TIMEFRAME_LABELS[state.bar] || state.bar;
@@ -2012,6 +2244,28 @@ async function loadMarket(userTriggered) {
       setStatus(t("statusStale", state.lastGoodAt), true, { key: "statusStale", args: [state.lastGoodAt] });
       setFreshness("stale");
     } else {
+      /* P2-22: show the candles saved earlier in this session before giving up. */
+      const cached = readCandleCache(state.venueId + "|" + state.instId + "|" + state.bar);
+      if (cached) {
+        state.candles = cached.data;
+        state.analysis = analyze(cached.data, state.bar, null);
+        state.lastGoodAt = cached.at;
+        hideChartMessage();
+        setStatus(t("cachedData", timeStr(cached.at)), true, { key: "cachedData", args: [timeStr(cached.at)] });
+        setFreshness("stale");
+        renderTicker();
+        renderAnalysis();
+        drawChart();
+        updateZoomUi();
+        return;
+      }
+      const fallback = nextVenueId();
+      if (fallback && !state.fallbackTried) {
+        state.fallbackTried = true;
+        addLog("logVenueFallback", venueName(), venueById(fallback).name);
+        loadVenue(fallback, {});
+        return;
+      }
       const msg = t("venueError", venueName());
       setStatus(t("statusError", msg), true, { key: "statusError", args: [msg] });
       showChartMessage(msg, true);
@@ -2039,6 +2293,7 @@ function applyLanguage() {
     if (el.getAttribute("title") !== null && typeof dict[k] === "string") el.setAttribute("title", dict[k]);
   });
   $("langBtn").textContent = dict.langBtn;
+  if ($("chartCanvas") && typeof dict.chartAria === "string") $("chartCanvas").setAttribute("aria-label", dict.chartAria);
   if ($("dataBadge") && state.instruments.length) $("dataBadge").textContent = t("venuePublic", venueName());
   updateZoomUi();
   if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
@@ -2103,12 +2358,12 @@ async function piSignIn() {
     state.piUser = auth && auth.user ? auth.user.username : null;
     if (state.piUser) {
       updatePiButton();
-      addLog(t("logPi", state.piUser, piCfg().env === "testnet" ? t("envTestnet") : t("envMainnet")));
+      addLog("logPi", state.piUser, piCfg().env === "testnet" ? "envTestnet" : "envMainnet");
     } else {
-      addLog(t("logPiOff"));
+      addLog("logPiOff");
     }
   } catch (err) {
-    addLog(t("logPiOff"));
+    addLog("logPiOff");
   }
 }
 
@@ -2140,6 +2395,7 @@ function wireEvents() {
   });
   if ($("venueSelect")) {
     $("venueSelect").addEventListener("change", (e) => {
+      state.fallbackTried = false;
       state.bar = "5m";
       loadVenue(e.target.value, {});
     });
@@ -2164,6 +2420,9 @@ function wireEvents() {
   });
   $("capitalInput").addEventListener("input", updateRisk);
   $("riskInput").addEventListener("input", updateRisk);
+  ["feeInput", "slipInput"].forEach((id) => { if ($(id)) $(id).addEventListener("input", saveRiskSettings); });
+  loadRiskSettings();
+  updateRisk();
   $("piBtn").addEventListener("click", piSignIn);
 
   document.querySelectorAll(".ind-chip").forEach((chip) => {
@@ -2175,12 +2434,6 @@ function wireEvents() {
       drawChart();
     };
     chip.addEventListener("click", toggle);
-    chip.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        toggle();
-      }
-    });
   });
 
   const modal = $("approvalModal");
@@ -2213,21 +2466,23 @@ function wireEvents() {
     state.log = [];
     try { localStorage.removeItem(STORE_LOG); } catch (e) { /* ignore */ }
     renderLog();
-    addLog(t("logCleared"));
+    addLog("logCleared");
   });
 
   if ($("exportHistBtn")) $("exportHistBtn").addEventListener("click", exportHistory);
   if ($("clearHistBtn")) {
     $("clearHistBtn").addEventListener("click", () => {
       if (!state.history.length) {
-        addLog(t("histNoData"));
+        addLog("histNoData");
         return;
       }
-      if (typeof window.confirm === "function" && !window.confirm(t("confirmClearHist"))) return;
-      state.history = [];
-      saveHistory();
-      renderHistory();
-      addLog(t("histCleared"));
+      confirmAction(t("confirmClearHist")).then((ok) => {
+        if (!ok) return;
+        state.history = [];
+        saveHistory();
+        renderHistory();
+        addLog("logHistCleared");
+      });
     });
   }
   if ($("chartRetryBtn")) $("chartRetryBtn").addEventListener("click", () => loadMarket(true));
@@ -2245,6 +2500,19 @@ function wireEvents() {
   setInterval(() => {
     if (document.visibilityState === "visible") loadMarket(false);
   }, AUTO_REFRESH_MS);
+
+  /* The scanner used to run once per venue load, so its rows could be hours old. */
+  setInterval(() => {
+    if (document.visibilityState === "visible") runScanner(false);
+  }, SCAN_REFRESH_MS);
+
+  /* Coming back to the tab or back online should refresh straight away instead of
+     waiting for the next tick. */
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (!state.lastGoodAt || Date.now() - state.lastGoodAt > 20000) loadMarket(false);
+  });
+  window.addEventListener("online", () => loadMarket(false));
 
   /* If refreshes stop succeeding, say so instead of showing old numbers as live. */
   setInterval(() => {
@@ -2271,7 +2539,9 @@ function boot() {
 
   try {
     const rawLog = JSON.parse(localStorage.getItem(STORE_LOG) || "[]");
-    state.log = Array.isArray(rawLog) ? rawLog : [];
+    const clean = (Array.isArray(rawLog) ? rawLog : []).filter((e) => e && typeof e.key === "string");
+    state.log = clean;
+    if (clean.length !== (Array.isArray(rawLog) ? rawLog.length : 0)) localStorage.setItem(STORE_LOG, JSON.stringify(clean));
   } catch (e) {
     state.log = [];
   }

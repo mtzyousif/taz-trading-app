@@ -75,10 +75,10 @@
         </div>
 
         <div class="ind-bar" role="group" aria-label="Indicators">
-          <span class="ind-chip active" data-ind="ema" tabindex="0" role="button" aria-pressed="true">EMA 20/50</span>
-          <span class="ind-chip active" data-ind="vwap" tabindex="0" role="button" aria-pressed="true">VWAP</span>
-          <span class="ind-chip active" data-ind="bb" tabindex="0" role="button" aria-pressed="true">Bollinger</span>
-          <span class="ind-chip active" data-ind="levels" tabindex="0" role="button" aria-pressed="true" data-i18n="chipLevels">Levels</span>
+          <button class="ind-chip active" type="button" data-ind="ema" aria-pressed="true">EMA 20/50</button>
+          <button class="ind-chip active" type="button" data-ind="vwap" aria-pressed="true">VWAP</button>
+          <button class="ind-chip active" type="button" data-ind="bb" aria-pressed="true">Bollinger</button>
+          <button class="ind-chip active" type="button" data-ind="levels" aria-pressed="true" data-i18n="chipLevels">Levels</button>
         </div>
 
         <div class="chart-wrap">
@@ -88,7 +88,8 @@
             <button id="zoomResetBtn" class="zoom-btn" type="button" aria-label="Reset zoom" data-i18n-aria="zoomReset" title="Reset zoom">⟲</button>
             <span id="zoomLabel" class="zoom-label num" hidden></span>
           </div>
-          <canvas id="chartCanvas" height="390" aria-label="Price chart"></canvas>
+          <canvas id="chartCanvas" height="390" role="img" aria-label="Price chart" aria-describedby="chartSummary"></canvas>
+          <p id="chartSummary" class="sr-only"></p>
           <div id="chartMsg" class="chart-msg" hidden>
             <span id="chartMsgText"></span>
             <button id="chartRetryBtn" class="btn-ghost retry" type="button" data-i18n="retryBtn">Retry</button>
@@ -117,7 +118,7 @@
       <div class="card">
         <div class="card-title">
           <h2 id="scannerTitle">Setup scanner</h2>
-          <span class="muted" data-i18n="scannerHint">Click a row to load it on the chart</span>
+          <span class="muted" id="scanStamp"></span>
         </div>
         <div class="table-wrap">
           <table class="scan-table" id="scanTable">
@@ -194,6 +195,7 @@
             <tbody id="histBody"></tbody>
           </table>
         </div>
+        <textarea id="csvBox" class="csv-box" hidden readonly spellcheck="false" aria-label="CSV export"></textarea>
         <p id="histEmpty" class="muted small hist-empty" data-i18n="histEmpty">No closed paper trades yet. Open one from the risk panel, then close it to record the result here.</p>
         <p class="muted small" data-i18n="histNote">Saved in this browser only. Export CSV keeps a copy outside the browser.</p>
       </div>
@@ -225,21 +227,21 @@
         <div class="card-title"><h2 data-i18n="riskTitle">Risk &amp; position size</h2></div>
         <label class="field">
           <span data-i18n="capLbl">Account capital (USDT)</span>
-          <input id="capitalInput" type="number" min="0" step="10" value="1000" inputmode="decimal" />
+          <input id="capitalInput" type="text" inputmode="decimal" autocomplete="off" value="1000" />
         </label>
         <label class="field">
           <span data-i18n="riskPctLbl">Risk per trade (%)</span>
-          <input id="riskInput" type="number" min="0.1" max="10" step="0.1" value="1" inputmode="decimal" />
+          <input id="riskInput" type="text" inputmode="decimal" autocomplete="off" value="1" />
         </label>
         <p id="riskRangeWarn" class="warn-note" data-i18n="riskRangeWarn" hidden>Allowed range is 0.1% to 10%.</p>
         <p id="riskHighWarn" class="warn-note" data-i18n="riskHighWarn" hidden>Above 2% per trade is high risk.</p>
         <label class="field">
           <span data-i18n="feeLbl">Trading fee (%)</span>
-          <input id="feeInput" type="number" min="0" max="5" step="0.01" value="0" inputmode="decimal" />
+          <input id="feeInput" type="text" inputmode="decimal" autocomplete="off" value="0" />
         </label>
         <label class="field">
           <span data-i18n="slipLbl">Slippage (%)</span>
-          <input id="slipInput" type="number" min="0" max="5" step="0.01" value="0" inputmode="decimal" />
+          <input id="slipInput" type="text" inputmode="decimal" autocomplete="off" value="0" />
         </label>
         <p class="muted small" data-i18n="costHint">Deducted from the paper result. Both default to 0 so your current numbers do not change.</p>
         <div class="kv"><span class="muted" data-i18n="riskAmtLbl">Risk amount</span><strong id="riskAmtVal" class="num">—</strong></div>
@@ -249,6 +251,7 @@
         <p id="levWarn" class="warn-note" data-i18n="levWarn" hidden>Notional exceeds your capital: this plan assumes leverage.</p>
         <div class="kv"><span class="muted" data-i18n="openRiskLbl">Open positions risk</span><strong id="openRiskVal" class="num">—</strong></div>
         <p id="riskCapWarn" class="warn-note" data-i18n="riskCapWarn" hidden>Total open risk is above 6% of capital.</p>
+        <p class="muted small" data-i18n="moneyNote">Amounts are in US dollars.</p>
         <p id="neutralNote" class="warn-note" data-i18n="neutralNote" hidden>Bias is neutral, so the review button is disabled until a direction appears.</p>
         <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
         <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
@@ -264,6 +267,18 @@
       <a id="envSwitch" href="./testnet/">Testnet version</a>
     </p>
   </footer>
+
+  <!-- Confirm modal: the app's own dialog, because a WebView can block window.confirm -->
+  <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal-card">
+      <h2 id="confirmTitle" data-i18n="confirmTitle">Confirm</h2>
+      <p id="confirmText" class="muted"></p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
+        <button id="confirmOkBtn" class="btn-exec" type="button" data-i18n="confirmOkBtn">Yes, continue</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Approval modal -->
   <div id="approvalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>

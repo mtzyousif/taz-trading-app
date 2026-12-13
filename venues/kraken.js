@@ -20,12 +20,24 @@
     PAXGUSD: { symbol: "PAXG/USD", base: "PAXG", quote: "USD", kind: "gold" }
   };
 
+  /* The device clock can be minutes off, which used to let a still-forming candle
+     through. Track the venue's own clock from the HTTP Date header and prefer it. */
+  let serverSkewMs = 0;
+  function serverNow() {
+    return Date.now() + serverSkewMs;
+  }
+
   async function getJson(url) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error("HTTP " + res.status);
+      const headerDate = res.headers.get("date");
+      if (headerDate) {
+        const ms = Date.parse(headerDate);
+        if (Number.isFinite(ms)) serverSkewMs = ms - Date.now();
+      }
       const body = await res.json();
       if (body.error && body.error.length) throw new Error(body.error.join(", "));
       return body.result;
@@ -52,7 +64,10 @@
       const key = Object.keys(result).find((k) => k !== "last");
       if (!key) throw new Error("Kraken returned no candles");
       const rows = result[key];
-      const nowSec = Date.now() / 1000;
+      /* Kraken reports "last" as the close time of the final candle, which is the
+         most reliable server clock in the response. */
+      const lastClose = Number(result.last);
+      const nowSec = (Number.isFinite(lastClose) && lastClose > 0 ? lastClose * 1000 : serverNow()) / 1000;
       return rows
         .map((r) => ({ t: Number(r[0]) * 1000, o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[6]) }))
         // Kraken's last row is the interval still forming; keep closed candles only
