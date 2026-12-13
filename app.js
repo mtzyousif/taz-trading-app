@@ -164,7 +164,7 @@ const I18N = {
     colNow: "السعر الحالي",
     colPnl: "الربح/الخسارة",
     scannerLoading: "جارٍ فحص الأسواق على إطاري 5m و 1h…",
-    scannerLoadingN: (n) => `جارٍ فحص ${num(n)} سوقاً على إطاري 5m و 1h…`,
+    scannerLoadingN: (a, b) => `جارٍ فحص ${num(a)} أسواق × ${num(b)} إطارات…`,
     logTitle: "الصفقات الورقية والسجل",
     clearBtn: "مسح",
     logEmpty: "لا يوجد نشاط بعد.",
@@ -346,7 +346,7 @@ const I18N = {
     colNow: "Now",
     colPnl: "P&L",
     scannerLoading: "Scanning the markets on 5m and 1h…",
-    scannerLoadingN: (n) => `Scanning ${n} markets on 5m and 1h…`,
+    scannerLoadingN: (a, b) => `Scanning ${a} markets × ${b} timeframes…`,
     logTitle: "Paper trades & log",
     clearBtn: "Clear",
     logEmpty: "No activity yet.",
@@ -2102,7 +2102,9 @@ async function runScanner(announce) {
   /* The count in the "scanning" line comes from the venue registry and the
      timeframes actually being scanned, never from a fixed number. */
   if ($("scannerBody") && targets.length) {
-    $("scannerBody").innerHTML = `<tr><td colspan="7" class="muted">${esc(t("scannerLoadingN", targets.length))}</td></tr>`;
+    const instCount = new Set(targets.map((x) => x.inst.id)).size;
+    const tfCount = new Set(targets.map((x) => x.bar)).size;
+    $("scannerBody").innerHTML = `<tr><td colspan="7" class="muted">${esc(t("scannerLoadingN", instCount, tfCount))}</td></tr>`;
   }
   const rows = [];
   let failures = 0;
