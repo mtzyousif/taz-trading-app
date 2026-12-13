@@ -167,6 +167,7 @@ canvas#chartCanvas {
 .chart-msg .retry { margin-top: 2px; }
 .chart-msg strong { color: var(--text); }
 
+.levels-title { margin: 14px 0 0; }
 .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .metric, .readout { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .metric strong { font-size: 1rem; overflow-wrap: anywhere; }

@@ -8,9 +8,9 @@
    ============================================================ */
 
 /* Pi environment comes from pi-config.js, which sits next to this file.
-   Two deployments share this code: one for the Testnet app and one for the
-   Mainnet app registered in the Pi Developer Portal. The Pi SDK connects to
-   whichever network the registered app is on, so only the label differs. */
+   Two deployments share this code and neither is registered in the Pi
+   Developer Portal yet. env only picks the network label and the storage
+   namespace; the SDK is loaded but sign-in stays off. */
 function piCfg() {
   return Object.assign({ env: "mainnet", sandbox: false }, (typeof window !== "undefined" && window.TAZ_PI) || {});
 }
@@ -98,9 +98,10 @@ const I18N = {
     piBtn: "تسجيل الدخول بـ Pi",
     statusLoading: "جارٍ تحميل بيانات السوق الحقيقية…",
     chipLevels: "المستويات",
-    entryLbl: "الدخول (آخر سعر)",
-    slLbl: "وقف الخسارة",
-    tp1Lbl: "الهدف الأول",
+    levelsTitle: "سيناريو تعليمي على البيانات الحالية (الدخول = آخر سعر)، وليس توصية.",
+    entryLbl: "دخول السيناريو",
+    slLbl: "وقف السيناريو",
+    tp1Lbl: "هدف السيناريو",
     rrLbl: "المخاطرة / العائد",
     scannerTitle: "ماسح الفرص",
     scannerHint: "اضغط على أي صف لعرضه على الشارت",
@@ -176,6 +177,7 @@ const I18N = {
     histMaxDDLbl: "أقصى تراجع",
     disclaimer: "أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.",
     privacyLink: "سياسة الخصوصية",
+    trademark: "يعمل هذا التطبيق على شبكة Pi. Pi وPi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.",
     modalTitle: "تأكيد الصفقة الورقية",
     modalDesc: "لا يُرسل أي أمر إلى أي منصة. سيتم تسجيل مركز محاكى في متصفحك لتتابع الخطة.",
     cancelBtn: "إلغاء",
@@ -190,8 +192,10 @@ const I18N = {
     stLong: "صاعد",
     stShort: "هابط",
     stFlat: "محايد",
-    biasLong: "شراء",
-    biasShort: "بيع",
+    biasLong: "ميل صاعد",
+    biasShort: "ميل هابط",
+    sideLong: "شراء",
+    sideShort: "بيع",
     biasNeutral: "محايد",
     statusOk: (venue, name, tf, n, ts) => `${num(venue)} · ${num(name)} · ${num(tf)} · ${num(n)} شمعة · آخر تحديث ${num(timeStr(ts))}`,
     statusError: (msg) => `تعذر تحميل بيانات السوق: ${msg}`,
@@ -203,10 +207,10 @@ const I18N = {
     logCleared: "تم مسح السجل والصفقات الورقية.",
     logPi: (u, env) => `تم تسجيل الدخول بـ Pi باسم ${num(u)} (${env}).`,
     logPiOff: "تسجيل الدخول بـ Pi يعمل داخل متصفح Pi فقط، بعد تسجيل التطبيق في بوابة مطوري Pi.",
-    envMainnet: "شبكة Pi الرئيسية",
-    envTestnet: "شبكة Pi التجريبية",
-    envMainnetHint: "تطبيق Mainnet: معاملات بعملة Pi حقيقية.",
-    envTestnetHint: "تطبيق Testnet: معاملات بعملة Test-Pi فقط، بلا قيمة.",
+    envMainnet: "Mainnet · بلا تنفيذ",
+    envTestnet: "Testnet · بلا تنفيذ",
+    envMainnetHint: "نسخة Mainnet: تُشير إلى شبكة Pi الرئيسية. التطبيق لا يرسل أوامر ولا ينقل أي Pi، وكل صفقاته ورقية.",
+    envTestnetHint: "نسخة Testnet: تُشير إلى شبكة Pi التجريبية. لا تُرسل أوامر ولا تُنقل أي عملة.",
     goTestnet: "نسخة التجربة (Testnet)",
     goMainnet: "نسخة الإنتاج (Mainnet)",
     piSignedIn: (u) => `Pi: ${u}`,
@@ -256,9 +260,10 @@ const I18N = {
     piBtn: "Sign in with Pi",
     statusLoading: "Loading live market data…",
     chipLevels: "Levels",
-    entryLbl: "Entry (last price)",
-    slLbl: "Stop loss",
-    tp1Lbl: "Target (TP1)",
+    levelsTitle: "Educational scenario on the current data (entry = last price), not a recommendation.",
+    entryLbl: "Scenario entry",
+    slLbl: "Scenario stop",
+    tp1Lbl: "Scenario target",
     rrLbl: "Risk / reward",
     scannerTitle: "Setup scanner",
     scannerHint: "Click a row to load it on the chart",
@@ -334,6 +339,7 @@ const I18N = {
     histMaxDDLbl: "Max drawdown",
     disclaimer: "Educational tool. Market data comes from the public market API of the venue selected in the header (OKX, Kraken or Coinbase), unauthenticated. No orders are placed, no exchange keys are stored. Nothing here is financial advice.",
     privacyLink: "Privacy policy",
+    trademark: "This app works on the Pi Network. Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.",
     modalTitle: "Confirm paper trade",
     modalDesc: "Nothing is sent to an exchange. This records a simulated position in your browser so you can track the plan.",
     cancelBtn: "Cancel",
@@ -348,8 +354,10 @@ const I18N = {
     stLong: "Bullish",
     stShort: "Bearish",
     stFlat: "Neutral",
-    biasLong: "Long",
-    biasShort: "Short",
+    biasLong: "Bullish lean",
+    biasShort: "Bearish lean",
+    sideLong: "Long",
+    sideShort: "Short",
     biasNeutral: "Neutral",
     statusOk: (venue, name, tf, n, ts) => `${venue} · ${name} · ${tf} · ${n} candles · updated ${timeStr(ts)}`,
     statusError: (msg) => `Could not load market data: ${msg}`,
@@ -361,10 +369,10 @@ const I18N = {
     logCleared: "Cleared the log and all paper trades.",
     logPi: (u, env) => `Signed in with Pi as ${u} (${env}).`,
     logPiOff: "Pi sign-in works inside Pi Browser only, once the app is registered in the Pi Developer Portal.",
-    envMainnet: "Pi Mainnet",
-    envTestnet: "Pi Testnet",
-    envMainnetHint: "Mainnet app: real Pi transactions.",
-    envTestnetHint: "Testnet app: Test-Pi only, no value.",
+    envMainnet: "Mainnet · no execution",
+    envTestnet: "Testnet · no execution",
+    envMainnetHint: "Mainnet build: points at the Pi Mainnet network. It sends no orders and moves no Pi; every trade here is paper.",
+    envTestnetHint: "Testnet build: points at the Pi Testnet network. No orders are sent and no coins move.",
     goTestnet: "Testnet version",
     goMainnet: "Mainnet version",
     piSignedIn: (u) => `Pi: ${u}`,
@@ -1544,7 +1552,7 @@ function renderPositions() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><strong>${esc(p.name)}</strong><br><span class="muted">${esc(p.venueName || "")} · ${esc(p.tf)}</span></td>
-      <td class="${p.side === "long" ? "pos" : "neg"}">${p.side === "long" ? t("biasLong") : t("biasShort")}</td>
+      <td class="${p.side === "long" ? "pos" : "neg"}">${p.side === "long" ? t("sideLong") : t("sideShort")}</td>
       <td class="num">${fmtPrice(p.entry)}</td>
       <td class="num">${fmtPrice(mark)}</td>
       <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}</td>
@@ -1742,7 +1750,7 @@ function openPaperTrade() {
   state.positions.unshift(pos);
   savePositions();
   renderPositions();
-  addLog("logOpened", side === "long" ? "biasLong" : "biasShort", pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName());
+  addLog("logOpened", side === "long" ? "sideLong" : "sideShort", pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName());
 }
 
 function tradeFees(pos, exit) {
@@ -1928,7 +1936,7 @@ function renderHistory() {
     tr.innerHTML = `
       <td>${dateTimeStr(x.closedAt)}</td>
       <td><strong>${esc(x.name)}</strong><br><span class="muted">${esc(x.venueName || "")} · ${esc(x.tf || "")}</span></td>
-      <td class="${x.side === "long" ? "pos" : "neg"}">${x.side === "long" ? t("biasLong") : t("biasShort")}</td>
+      <td class="${x.side === "long" ? "pos" : "neg"}">${x.side === "long" ? t("sideLong") : t("sideShort")}</td>
       <td class="num">${fmtPrice(x.entry)}</td>
       <td class="num">${fmtPrice(x.exit)}</td>
       <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}</td>
@@ -2298,9 +2306,10 @@ function applyLanguage() {
   updateZoomUi();
   if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
   applyEnvLabel();
+  const envTag = piCfg().env === "testnet" ? " (Testnet)" : "";
   document.title = state.lang === "ar"
-    ? "Taz Trading — تحليل وشارت ومخاطر للتداول"
-    : "Taz Trading — Live charting, signals & risk planning";
+    ? "Taz Trading — تحليل وشارت ومخاطر للتداول" + envTag
+    : "Taz Trading — Live charting, signals & risk planning" + envTag;
   renderAnalysis();
   renderTicker();
   renderScanner();
@@ -2440,7 +2449,7 @@ function wireEvents() {
   $("openApproveBtn").addEventListener("click", () => {
     const a = state.analysis;
     if (!a || a.bias === "neutral") return;
-    const side = a.bias === "short" ? t("biasShort") : t("biasLong");
+    const side = a.bias === "short" ? t("sideShort") : t("sideLong");
     $("modalSummary").innerHTML = state.lang === "ar"
       ? `<strong>الأصل:</strong> ${instrumentSymbol(state.instId)} (${TIMEFRAME_LABELS[state.bar]})<br>
          <strong>النوع:</strong> ${side}<br>
