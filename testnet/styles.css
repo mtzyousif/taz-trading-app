@@ -232,7 +232,7 @@ canvas#chartCanvas {
 .log-entry .t { color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Trade history */
-.hist-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.hist-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; margin-bottom: 12px; }
 .hist-summary .metric strong { font-size: 0.95rem; }
 .hist-empty { padding: 10px 0; }
 @media (max-width: 430px) {
@@ -297,3 +297,7 @@ canvas#chartCanvas {
     height: clamp(220px, 62dvh, 340px);
   }
 }
+
+/* Paper history: average R, max drawdown and the cumulative curve. */
+.hist-curve { display: block; width: 100%; height: 44px; margin-top: 10px; }
+.hist-curve[hidden] { display: none; }

@@ -101,6 +101,7 @@
           <div class="metric"><span class="muted" data-i18n="tp1Lbl">Target (TP1)</span><strong id="tp1Val" class="num pos">—</strong></div>
           <div class="metric"><span class="muted" data-i18n="rrLbl">Risk / reward</span><strong id="rrVal" class="num">—</strong></div>
         </div>
+        <p id="spotShortNote" class="warn-note" data-i18n="spotShortNote" hidden>A short setup on a spot pair cannot be executed without margin or derivatives. Paper only.</p>
 
         <p class="muted small" data-i18n="chartHint">Pinch or use + / − to zoom the time axis, drag to pan, double-tap to reset.</p>
         <div class="readouts">
@@ -109,7 +110,7 @@
           <div class="readout"><span class="muted">ATR(14)</span><strong id="atrReadout" class="num">—</strong></div>
           <div class="readout"><span class="muted">EMA20</span><strong id="ema20Readout" class="num">—</strong></div>
           <div class="readout"><span class="muted">EMA50</span><strong id="ema50Readout" class="num">—</strong></div>
-          <div class="readout"><span class="muted">VWAP</span><strong id="vwapReadout" class="num">—</strong></div>
+          <div class="readout"><span class="muted" id="vwapLblEl">VWAP</span><strong id="vwapReadout" class="num">—</strong></div>
         </div>
       </div>
 
@@ -174,7 +175,10 @@
           <div class="metric"><span class="muted" data-i18n="histClosedLbl">Closed trades</span><strong id="histCount" class="num">0</strong></div>
           <div class="metric"><span class="muted" data-i18n="histWinLbl">Win rate</span><strong id="histWin" class="num">—</strong></div>
           <div class="metric"><span class="muted" data-i18n="histPnlLbl">Net P&amp;L</span><strong id="histPnl" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histAvgRLbl">Average R</span><strong id="histAvgR" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histMaxDDLbl">Max drawdown</span><strong id="histMaxDD" class="num">—</strong></div>
         </div>
+        <svg id="histCurve" class="hist-curve" hidden role="img" aria-label="Cumulative paper P&amp;L"></svg>
         <div class="table-wrap" id="histWrap" hidden>
           <table class="scan-table" id="histTable">
             <thead>
@@ -209,6 +213,7 @@
       <div class="card">
         <div class="card-title"><h2 data-i18n="scoreTitle">Why this bias</h2></div>
         <p class="muted small" data-i18n="scoreHint">Each factor is measured from the live candles on the selected timeframe. The score is a count of aligned factors, not a prediction or an accuracy claim.</p>
+        <p id="emaShortNote" class="warn-note" data-i18n="emaShortNote" hidden>Fewer than 100 candles, so EMA50 is an estimate on this timeframe.</p>
         <ul id="scoreList" class="score-list"></ul>
         <div class="score-total">
           <span class="muted" data-i18n="scoreTotalLbl">Alignment</span>
@@ -226,11 +231,25 @@
           <span data-i18n="riskPctLbl">Risk per trade (%)</span>
           <input id="riskInput" type="number" min="0.1" max="10" step="0.1" value="1" inputmode="decimal" />
         </label>
+        <p id="riskRangeWarn" class="warn-note" data-i18n="riskRangeWarn" hidden>Allowed range is 0.1% to 10%.</p>
+        <p id="riskHighWarn" class="warn-note" data-i18n="riskHighWarn" hidden>Above 2% per trade is high risk.</p>
+        <label class="field">
+          <span data-i18n="feeLbl">Trading fee (%)</span>
+          <input id="feeInput" type="number" min="0" max="5" step="0.01" value="0" inputmode="decimal" />
+        </label>
+        <label class="field">
+          <span data-i18n="slipLbl">Slippage (%)</span>
+          <input id="slipInput" type="number" min="0" max="5" step="0.01" value="0" inputmode="decimal" />
+        </label>
+        <p class="muted small" data-i18n="costHint">Deducted from the paper result. Both default to 0 so your current numbers do not change.</p>
         <div class="kv"><span class="muted" data-i18n="riskAmtLbl">Risk amount</span><strong id="riskAmtVal" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="posSizeLbl">Position notional</span><strong id="posSizeVal" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="unitsLbl">Units</span><strong id="unitsVal" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="levLbl">Notional ÷ capital</span><strong id="levVal" class="num">—</strong></div>
         <p id="levWarn" class="warn-note" data-i18n="levWarn" hidden>Notional exceeds your capital: this plan assumes leverage.</p>
+        <div class="kv"><span class="muted" data-i18n="openRiskLbl">Open positions risk</span><strong id="openRiskVal" class="num">—</strong></div>
+        <p id="riskCapWarn" class="warn-note" data-i18n="riskCapWarn" hidden>Total open risk is above 6% of capital.</p>
+        <p id="neutralNote" class="warn-note" data-i18n="neutralNote" hidden>Bias is neutral, so the review button is disabled until a direction appears.</p>
         <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
         <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
       </div>

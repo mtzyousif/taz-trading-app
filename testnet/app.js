@@ -19,11 +19,31 @@ const CANDLE_LIMIT = 200;
 const CACHE_TTL_MS = 20000;
 const TICKER_TTL_MS = 15000;
 const AUTO_REFRESH_MS = 45000;
-const STORE_POSITIONS = "taz.paper.v1";
-const STORE_LOG = "taz.log.v1";
-const STORE_VENUE = "taz.venue.v1";
-const STORE_HISTORY = "taz.history.v1";
-const STORE_LANG = "taz.lang.v1";
+/* localStorage is scoped to the origin, not the path, so the Mainnet build and
+   the /testnet/ build share it. Every key is namespaced by the Pi environment and
+   the old shared values are migrated once, then deleted. */
+const NS = "taz." + ((typeof piCfg === "function" && piCfg().env) || "mainnet") + ".";
+const LEGACY_KEYS = { paper: "taz.paper.v1", log: "taz.log.v1", venue: "taz.venue.v1", history: "taz.history.v1", lang: "taz.lang.v1" };
+const STORE_POSITIONS = NS + "paper.v1";
+const STORE_LOG = NS + "log.v1";
+const STORE_VENUE = NS + "venue.v1";
+const STORE_HISTORY = NS + "history.v1";
+const STORE_LANG = NS + "lang.v1";
+const STORE_MIGRATED = NS + "migrated.v1";
+const HIST_CAP = 1000;
+
+function migrateStorage() {
+  try {
+    if (localStorage.getItem(STORE_MIGRATED)) return;
+    [[STORE_POSITIONS, LEGACY_KEYS.paper], [STORE_LOG, LEGACY_KEYS.log], [STORE_VENUE, LEGACY_KEYS.venue], [STORE_HISTORY, LEGACY_KEYS.history], [STORE_LANG, LEGACY_KEYS.lang]].forEach((pair) => {
+      const oldValue = localStorage.getItem(pair[1]);
+      if (oldValue === null) return;
+      if (localStorage.getItem(pair[0]) === null) localStorage.setItem(pair[0], oldValue);
+      localStorage.removeItem(pair[1]);
+    });
+    localStorage.setItem(STORE_MIGRATED, "1");
+  } catch (e) { /* storage blocked or full */ }
+}
 
 const TIMEFRAME_LABELS = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "6h": "6h", "1d": "1D", "1W": "1W", "1M": "1M" };
 
@@ -34,7 +54,7 @@ const DERIVED_TF = {
   "1W": { base: "1d", unit: "week", wantBars: 130 },
   "1M": { base: "1d", unit: "month", wantBars: 74 }
 };
-const TF_BAR_MS = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "6h": 216e5, "1d": 864e5, "1W": 6048e5, "1M": 2592e5 };
+const TF_BAR_MS = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "1h": 36e5, "4h": 144e5, "6h": 216e5, "1d": 864e5, "1W": 6048e5, "1M": 2592e6 };
 const DATE_AXIS_TF = { "4h": 1, "1d": 1, "1W": 1, "1M": 1 };
 const DERIVED_CACHE_TTL_MS = 300000;
 
@@ -48,7 +68,7 @@ const I18N = {
     piBtn: "تسجيل الدخول بـ Pi",
     statusLoading: "جارٍ تحميل بيانات السوق الحقيقية…",
     chipLevels: "المستويات",
-    entryLbl: "الدخول (آخر إغلاق)",
+    entryLbl: "الدخول (آخر سعر)",
     slLbl: "وقف الخسارة",
     tp1Lbl: "الهدف الأول",
     rrLbl: "المخاطرة / العائد",
@@ -79,7 +99,7 @@ const I18N = {
     venueNote: "بيانات من الواجهة العامة للمنصة، بدون مفاتيح ولا حساب.",
     scanVenue: (v) => `ماسح الفرص — ${num(v)}`,
     scoreTitle: "لماذا هذا الاتجاه",
-    scoreHint: "كل عامل محسوب من الشموع الحقيقية على الإطار المختار. الدرجة تعني عدد العوامل المتوافقة، وليست توقعاً أو نسبة دقة.",
+    scoreHint: "كل عامل محسوب من الشموع الحقيقية على الإطار المختار. الدرجة وزن مرجّح للعوامل المتوافقة (3 للاتجاه، 2 لماكد وRSI، 1 لـVWAP وBollinger)، وليست عدداً بسيطاً ولا توقعاً أو نسبة دقة. العوامل مترابطة، فاقرأها كميل لا كاحتمال.",
     scoreTotalLbl: "التوافق",
     riskTitle: "إدارة المخاطر وحجم المركز",
     capLbl: "رأس المال (USDT)",
@@ -90,6 +110,26 @@ const I18N = {
     levLbl: "المركز ÷ رأس المال",
     execBtn: "مراجعة صفقة ورقية",
     execNote: "تداول ورقي فقط: لا يُرسل أي أمر لأي منصة ولا تُخزَّن أي مفاتيح.",
+    noTradeNeutral: "الاتجاه محايد الآن: لا تُفتح صفقة بدون اتجاه واضح. انتظر إشارة أو غيّر الإطار.",
+    neutralNote: "الاتجاه محايد، فزر مراجعة الصفقة معطّل حتى يتضح اتجاه.",
+    feeLbl: "رسوم التداول (%)",
+    slipLbl: "الانزلاق (%)",
+    costHint: "تُخصم من نتيجة الصفقة الورقية. القيمة 0 هي الافتراضي حتى لا تتغير أرقامك الحالية.",
+    riskRangeWarn: "النسبة المسموحة من 0.1% إلى 10%.",
+    riskHighWarn: "فوق 2% للصفقة الواحدة مخاطرة عالية.",
+    openRiskLbl: "مخاطرة الصفقات المفتوحة",
+    riskCapWarn: "مجموع مخاطرة الصفقات المفتوحة يتجاوز 6% من رأس المال.",
+    spotShortNote: "سيناريو بيع على زوج Spot: لا يمكن تنفيذه فعلياً بدون هامش أو عقود مشتقة. ورقي فقط.",
+    emaShortNote: "تاريخ الشموع أقل من 100 شمعة، لذلك EMA50 تقديري على هذا الإطار.",
+    vwapLblUtc: "VWAP (UTC)",
+    vwapLblPartial: "VWAP (من أول شمعة محمّلة)",
+    vwapLblAnchored: "Anchored VWAP",
+    reasonStop: "وقف الخسارة",
+    reasonTarget: "الهدف",
+    reasonManual: "إغلاق يدوي",
+    logCloseStale: (name) => `تعذر جلب سعر حديث لصفقة ${num(name)}؛ أُغلقت على آخر سعر معروف.`,
+    histAvgRLbl: "متوسط R",
+    histMaxDDLbl: "أقصى تراجع",
     disclaimer: "أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.",
     privacyLink: "سياسة الخصوصية",
     modalTitle: "تأكيد الصفقة الورقية",
@@ -115,7 +155,7 @@ const I18N = {
     scanDone: (n) => `تم فحص ${n} سوقاً.`,
     logRefreshed: (venue, name, tf) => `تم تحديث ${num(name)} (${num(tf)}) من ${num(venue)}.`,
     logOpened: (side, name, price, venue) => `صفقة ورقية ${side} على ${num(name)} (${num(venue)}) عند ${num(price)}.`,
-    logClosed: (name, pnl) => `تم إغلاق صفقة ${num(name)} — النتيجة ${pnl}.`,
+    logClosed: (name, pnl, reason) => `تم إغلاق صفقة ${num(name)} (${reason}) — النتيجة ${pnl}.`,
     logCleared: "تم مسح السجل والصفقات الورقية.",
     logPi: (u, env) => `تم تسجيل الدخول بـ Pi باسم ${num(u)} (${env}).`,
     logPiOff: "تسجيل الدخول بـ Pi يعمل داخل متصفح Pi فقط، بعد تسجيل التطبيق في بوابة مطوري Pi.",
@@ -172,7 +212,7 @@ const I18N = {
     piBtn: "Sign in with Pi",
     statusLoading: "Loading live market data…",
     chipLevels: "Levels",
-    entryLbl: "Entry (last close)",
+    entryLbl: "Entry (last price)",
     slLbl: "Stop loss",
     tp1Lbl: "Target (TP1)",
     rrLbl: "Risk / reward",
@@ -203,7 +243,7 @@ const I18N = {
     venueNote: "Public market data from the venue, no keys, no account.",
     scanVenue: (v) => `Setup scanner — ${v}`,
     scoreTitle: "Why this bias",
-    scoreHint: "Each factor is measured from the live candles on the selected timeframe. The score counts aligned factors; it is not a prediction or an accuracy claim.",
+    scoreHint: "Each factor is measured from the live candles on the selected timeframe. The score is a weighted alignment (3 for trend, 2 for MACD and RSI, 1 for VWAP and Bollinger), not a simple count, a prediction or an accuracy claim. The factors are correlated, so read it as a lean.",
     scoreTotalLbl: "Alignment",
     riskTitle: "Risk & position size",
     capLbl: "Account capital (USDT)",
@@ -214,6 +254,26 @@ const I18N = {
     levLbl: "Notional ÷ capital",
     execBtn: "Review paper trade",
     execNote: "Paper trade only: nothing is sent to any exchange and no keys are stored.",
+    noTradeNeutral: "The bias is neutral, so there is no trade to open. Wait for a clear bias or change timeframe.",
+    neutralNote: "Bias is neutral, so the review button is disabled until a direction appears.",
+    feeLbl: "Trading fee (%)",
+    slipLbl: "Slippage (%)",
+    costHint: "Deducted from the paper result. Both default to 0 so your current numbers do not change.",
+    riskRangeWarn: "Allowed range is 0.1% to 10%.",
+    riskHighWarn: "Above 2% per trade is high risk.",
+    openRiskLbl: "Open positions risk",
+    riskCapWarn: "Total open risk is above 6% of capital.",
+    spotShortNote: "A short setup on a spot pair cannot be executed without margin or derivatives. Paper only.",
+    emaShortNote: "Fewer than 100 candles, so EMA50 is an estimate on this timeframe.",
+    vwapLblUtc: "VWAP (UTC)",
+    vwapLblPartial: "VWAP (from first loaded candle)",
+    vwapLblAnchored: "Anchored VWAP",
+    reasonStop: "stop",
+    reasonTarget: "target",
+    reasonManual: "manual close",
+    logCloseStale: (name) => `No fresh price for ${name}; closed at the last known price.`,
+    histAvgRLbl: "Average R",
+    histMaxDDLbl: "Max drawdown",
     disclaimer: "Educational tool. Market data comes from the public market API of the venue selected in the header (OKX, Kraken or Coinbase), unauthenticated. No orders are placed, no exchange keys are stored. Nothing here is financial advice.",
     privacyLink: "Privacy policy",
     modalTitle: "Confirm paper trade",
@@ -239,7 +299,7 @@ const I18N = {
     scanDone: (n) => `Scanned ${n} markets.`,
     logRefreshed: (venue, name, tf) => `Refreshed ${name} (${tf}) from ${venue}.`,
     logOpened: (side, name, price, venue) => `Opened paper ${side} on ${name} (${venue}) at ${price}.`,
-    logClosed: (name, pnl) => `Closed paper trade on ${name} — result ${pnl}.`,
+    logClosed: (name, pnl, reason) => `Closed paper trade on ${name} (${reason}) — result ${pnl}.`,
     logCleared: "Cleared the log and all paper trades.",
     logPi: (u, env) => `Signed in with Pi as ${u} (${env}).`,
     logPiOff: "Pi sign-in works inside Pi Browser only, once the app is registered in the Pi Developer Portal.",
@@ -408,17 +468,17 @@ function venueTimeframes(v) {
   return own.concat(Object.keys(DERIVED_TF).filter((tf) => own.indexOf(DERIVED_TF[tf].base) !== -1));
 }
 
+function bucketStartOf(ts, unit) {
+  const d = new Date(ts);
+  if (unit === "month") return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+  const dow = (d.getUTCDay() + 6) % 7;
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow);
+}
+
 function aggregateCandles(daily, unit) {
   const buckets = new Map();
   daily.forEach((c) => {
-    const d = new Date(c.t);
-    let start;
-    if (unit === "month") {
-      start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
-    } else {
-      const dow = (d.getUTCDay() + 6) % 7;
-      start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow);
-    }
+    const start = bucketStartOf(c.t, unit);
     const b = buckets.get(start);
     if (!b) buckets.set(start, { t: start, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v });
     else {
@@ -468,7 +528,11 @@ async function getCandles(venueId, instrumentId, timeframe) {
     const perBar = timeframe === "1W" ? 7 : 30.5;
     const wantDays = Math.ceil(derived.wantBars * perBar) + 10;
     const daily = await fetchDailyHistory(v, instrumentId, wantDays);
-    candles = aggregateCandles(daily, derived.unit).slice(-CANDLE_LIMIT);
+    candles = aggregateCandles(daily, derived.unit);
+    /* The bucket that is still forming is not a closed candle. Every other
+       timeframe already drops it; the folded ones have to do it themselves. */
+    if (candles.length && candles[candles.length - 1].t >= bucketStartOf(Date.now(), derived.unit)) candles.pop();
+    candles = candles.slice(-CANDLE_LIMIT);
     if (candles.length < 40) {
       const err = new Error("short history");
       err.noHistory = true;
@@ -605,8 +669,23 @@ function vwapSeries(candles, resetDaily) {
   return out;
 }
 
+/* When the session VWAP really starts at 00:00 UTC the window covers it; when the
+   loaded candles start mid-session the average is only "since the first loaded
+   candle" and the UI says so instead of pretending. */
+function vwapAnchor(candles, resetDaily) {
+  if (!candles.length) return null;
+  if (!resetDaily) return candles[0].t;
+  const lastDay = new Date(candles[candles.length - 1].t).toISOString().slice(0, 10);
+  let anchor = candles[candles.length - 1].t;
+  for (let k = candles.length - 1; k >= 0; k--) {
+    if (new Date(candles[k].t).toISOString().slice(0, 10) !== lastDay) break;
+    anchor = candles[k].t;
+  }
+  return anchor;
+}
+
 /* ---------------- analysis ---------------- */
-function analyze(candles, bar) {
+function analyze(candles, bar, lastPrice) {
   if (candles.length < 40) return null;
   const closes = candles.map((c) => c.c);
   const i = closes.length - 1;
@@ -634,6 +713,15 @@ function analyze(candles, bar) {
   const atrNow = atr[i] || price * 0.01;
   const rsiNow = rsi[i];
   const histNow = macd.hist[i];
+  /* P0-2: the plan is built on the last traded price, not on the close of the
+     last closed candle, which can be hours old on 4h and a day old on 1D. */
+  const live = Number(lastPrice);
+  const entry = Number.isFinite(live) && live > 0 ? live : price;
+  const ema50Ready = closes.length >= 100;
+  const vwapReset = (TF_BAR_MS[bar] || 0) < TF_BAR_MS["1d"];
+  const anchor = vwapAnchor(candles, vwapReset);
+  const vwapAtMidnight = !!(vwapReset && anchor !== null && new Date(anchor).getUTCHours() === 0);
+  const nearBand = 0.1 * atrNow;
 
   const factors = [];
   const add = (key, side, weight, detail) => factors.push({ key, side, weight, detail });
@@ -647,8 +735,10 @@ function analyze(candles, bar) {
   const rsiSide = rsiNow === null ? "flat" : rsiNow > 55 ? "long" : rsiNow < 45 ? "short" : "flat";
   add("factorRsi", rsiSide, 2, rsiNow === null ? "—" : rsiNow.toFixed(1));
 
-  add("factorVwap", price > vwap[i] ? "long" : "short", 1, fmtPrice(vwap[i]));
-  add("factorBb", price > bbMid ? "long" : "short", 1, `mid ${fmtPrice(bbMid)}`);
+  /* These two used to vote long or short however close price sat to the line, so
+     they never read neutral. Inside a tenth of an ATR they now abstain. */
+  add("factorVwap", Math.abs(entry - vwap[i]) < nearBand ? "flat" : entry > vwap[i] ? "long" : "short", 1, fmtPrice(vwap[i]));
+  add("factorBb", Math.abs(entry - bbMid) < nearBand ? "flat" : entry > bbMid ? "long" : "short", 1, `mid ${fmtPrice(bbMid)}`);
 
   const totalWeight = factors.reduce((s, f) => s + f.weight, 0);
   const longWeight = factors.filter((f) => f.side === "long").reduce((s, f) => s + f.weight, 0);
@@ -656,7 +746,6 @@ function analyze(candles, bar) {
   const bias = longWeight > shortWeight ? "long" : shortWeight > longWeight ? "short" : "neutral";
   const alignment = Math.round((Math.abs(longWeight - shortWeight) / totalWeight) * 100);
 
-  const entry = price;
   const slMult = 1.5;
   const tpMult = 2.5;
   const sl = bias === "short" ? entry + slMult * atrNow : entry - slMult * atrNow;
@@ -680,9 +769,14 @@ function analyze(candles, bar) {
     bbLower,
     bbMid,
     entry,
+    close: price,
     sl,
     tp1,
     rr,
+    ema50Ready,
+    vwapReset,
+    vwapAtMidnight,
+    vwapAnchor: anchor,
     series: { ema20, ema50, vwap, bbUpperSeries, bbLowerSeries }
   };
 }
@@ -1228,6 +1322,8 @@ function renderAnalysis() {
     ["entryVal", "slVal", "tp1Val", "rrVal", "rsiReadout", "macdReadout", "atrReadout", "ema20Readout", "ema50Readout", "vwapReadout"].forEach((id) => ($(id).textContent = "—"));
     $("scoreList").innerHTML = "";
     $("scoreTotal").textContent = "—";
+    ["spotShortNote", "emaShortNote", "neutralNote"].forEach((id) => { if ($(id)) $(id).hidden = true; });
+    if ($("openApproveBtn")) $("openApproveBtn").disabled = false;
     updateRisk();
     return;
   }
@@ -1256,14 +1352,35 @@ function renderAnalysis() {
     list.appendChild(li);
   });
   $("scoreTotal").textContent = a.alignment + "%";
+  if ($("spotShortNote")) $("spotShortNote").hidden = a.bias !== "short";
+  if ($("emaShortNote")) $("emaShortNote").hidden = !!a.ema50Ready;
+  if ($("vwapLblEl")) {
+    $("vwapLblEl").textContent = !a.vwapReset ? t("vwapLblAnchored") : a.vwapAtMidnight ? t("vwapLblUtc") : t("vwapLblPartial");
+  }
+  const approveBtn = $("openApproveBtn");
+  if (approveBtn) {
+    approveBtn.disabled = a.bias === "neutral";
+    approveBtn.setAttribute("aria-disabled", String(a.bias === "neutral"));
+  }
+  if ($("neutralNote")) $("neutralNote").hidden = a.bias !== "neutral";
   updateRisk();
 }
 
 function updateRisk() {
   const a = state.analysis;
   const cap = parseFloat($("capitalInput").value) || 0;
-  const pct = parseFloat($("riskInput").value) || 0;
+  const pctRaw = parseFloat($("riskInput").value) || 0;
+  const pct = clampRiskPct(pctRaw);
   const riskAmt = cap * (pct / 100);
+  const rangeWarn = $("riskRangeWarn");
+  if (rangeWarn) rangeWarn.hidden = !(pctRaw > 0 && (pctRaw < 0.1 || pctRaw > 10));
+  const highWarn = $("riskHighWarn");
+  if (highWarn) highWarn.hidden = !(pct > 2);
+  const openRisk = state.positions.filter((p) => p.status === "open").reduce((sum, p) => sum + (Number(p.riskAmt) || 0), 0);
+  const openPct = cap > 0 ? (openRisk / cap) * 100 : 0;
+  if ($("openRiskVal")) $("openRiskVal").textContent = openRisk > 0 ? "$" + fmtMoney(openRisk) + " · " + openPct.toFixed(1) + "%" : "—";
+  const capWarn = $("riskCapWarn");
+  if (capWarn) capWarn.hidden = !(openPct > 6);
   $("riskAmtVal").textContent = "$" + fmtMoney(riskAmt);
   if (!a) {
     $("posSizeVal").textContent = "—";
@@ -1374,18 +1491,56 @@ function saveHistory() {
   try { localStorage.setItem(STORE_HISTORY, JSON.stringify(state.history)); } catch (e) { /* ignore */ }
 }
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((resolve) => setTimeout(() => resolve(null), ms))
+  ]);
+}
+
+/* The review's P1-10: the input had max="10" in HTML but nothing enforced it in
+   JS, so 50 or 100 was accepted and sized a position ten times too big. */
+function clampRiskPct(pct) {
+  const v = Number(pct);
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  return Math.max(0.1, Math.min(10, v));
+}
+
+function readCostInputs() {
+  const feeEl = $("feeInput");
+  const slipEl = $("slipInput");
+  const fee = Math.max(0, Math.min(5, parseFloat(feeEl ? feeEl.value : "0") || 0));
+  const slip = Math.max(0, Math.min(5, parseFloat(slipEl ? slipEl.value : "0") || 0));
+  return { fee, slip };
+}
+
+function barFromLabel(label) {
+  const hit = Object.keys(TIMEFRAME_LABELS).find((k) => TIMEFRAME_LABELS[k] === label);
+  return hit || state.bar;
+}
+
 function openPaperTrade() {
   const a = state.analysis;
   if (!a) return;
+  /* P0-1: a neutral reading has no direction. It used to fall through to a long
+     because the side was "short" only for a short bias. */
+  if (a.bias === "neutral") {
+    addLog(t("noTradeNeutral"));
+    return;
+  }
   const cap = parseFloat($("capitalInput").value) || 0;
-  const pct = parseFloat($("riskInput").value) || 0;
+  const pct = clampRiskPct(parseFloat($("riskInput").value));
   if (cap <= 0 || pct <= 0) {
     addLog(t("riskInvalid"));
     return;
   }
+  const costs = readCostInputs();
   const riskAmt = cap * (pct / 100);
   const perUnit = Math.abs(a.entry - a.sl);
   const units = perUnit > 0 ? riskAmt / perUnit : 0;
+  const side = a.bias;
+  /* Slippage fills the entry slightly against the trader. */
+  const fill = side === "long" ? a.entry * (1 + costs.slip / 100) : a.entry * (1 - costs.slip / 100);
   const inst = instrument(state.instId);
   const pos = {
     id: "p" + Date.now().toString(36),
@@ -1394,32 +1549,63 @@ function openPaperTrade() {
     instId: state.instId,
     name: inst.symbol || inst.id,
     tf: TIMEFRAME_LABELS[state.bar],
-    side: a.bias === "short" ? "short" : "long",
-    entry: a.entry,
+    bar: state.bar,
+    side,
+    entry: fill,
+    planEntry: a.entry,
     sl: a.sl,
     tp1: a.tp1,
     units,
-    notional: units * a.entry,
+    notional: units * fill,
     riskAmt,
+    feePct: costs.fee,
+    slipPct: costs.slip,
     openedAt: Date.now(),
     status: "open",
-    mark: a.entry
+    mark: fill
   };
   state.positions.unshift(pos);
   savePositions();
   renderPositions();
-  addLog(t("logOpened", pos.side === "long" ? t("biasLong") : t("biasShort"), pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName()));
+  addLog(t("logOpened", side === "long" ? t("biasLong") : t("biasShort"), pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName()));
 }
 
-function closePosition(id) {
+function tradeFees(pos, exit) {
+  const feePct = Number(pos.feePct) || 0;
+  if (feePct <= 0) return 0;
+  return ((pos.entry + exit) * pos.units * feePct) / 100;
+}
+
+/* Closes a position. An explicit price (a stop or target touched by a candle) is
+   used as-is; a manual close asks the venue for a fresh ticker first and says so
+   when it cannot get one. */
+async function closePosition(id, opts) {
   const pos = state.positions.find((p) => p.id === id);
   if (!pos || pos.status !== "open") return;
-  const mark = pos.mark || pos.entry;
-  const pnl = pos.side === "long" ? (mark - pos.entry) * pos.units : (pos.entry - mark) * pos.units;
+  const o = opts || {};
+  let exit = Number(o.price);
+  let stale = false;
+  if (!Number.isFinite(exit)) {
+    const v = venueById(pos.venueId || state.venueId);
+    let fresh = null;
+    try {
+      if (v && typeof v.fetchTicker === "function") fresh = await withTimeout(v.fetchTicker(pos.instId), 6000);
+    } catch (e) { fresh = null; }
+    const last = Number(fresh && fresh.last);
+    if (Number.isFinite(last) && last > 0) exit = last;
+    else { exit = pos.mark || pos.entry; stale = true; }
+  }
+  const gross = pos.side === "long" ? (exit - pos.entry) * pos.units : (pos.entry - exit) * pos.units;
+  const fees = tradeFees(pos, exit);
+  const pnl = gross - fees;
+  const reason = o.reason || "manual";
   pos.status = "closed";
-  pos.closePrice = mark;
+  pos.closePrice = exit;
+  pos.closeReason = reason;
   pos.closedAt = Date.now();
   pos.pnl = pnl;
+  pos.fees = fees;
+  pos.exitStale = stale;
   state.history.unshift({
     id: pos.id,
     name: pos.name,
@@ -1428,20 +1614,53 @@ function closePosition(id) {
     tf: pos.tf,
     side: pos.side,
     entry: pos.entry,
-    exit: mark,
+    exit: exit,
     sl: pos.sl,
     tp1: pos.tp1,
     units: pos.units,
+    riskAmt: pos.riskAmt,
+    feePct: pos.feePct || 0,
+    fees: fees,
     pnl: pnl,
+    reason: reason,
     openedAt: pos.openedAt,
     closedAt: pos.closedAt
   });
-  state.history = state.history.slice(0, 300);
+  state.history = state.history.slice(0, HIST_CAP);
   saveHistory();
   savePositions();
   renderPositions();
   renderHistory();
-  addLog(t("logClosed", pos.name, num(`${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`)));
+  const label = reason === "stop" ? t("reasonStop") : reason === "target" ? t("reasonTarget") : t("reasonManual");
+  addLog(t("logClosed", pos.name, num(`${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`), label));
+  if (stale) addLog(t("logCloseStale", pos.name));
+}
+
+/* P0-3: a paper position is checked against the candles that formed after it was
+   opened, so a stop or target that was touched while the tab was closed is still
+   honoured. A candle that touches both counts as the stop. */
+async function checkStops() {
+  const open = state.positions.filter((p) => p.status === "open");
+  for (const pos of open) {
+    const bar = pos.bar || barFromLabel(pos.tf);
+    const barMs = TF_BAR_MS[bar] || TF_BAR_MS["5m"];
+    let candles = null;
+    try {
+      candles = await getCandles(pos.venueId || state.venueId, pos.instId, bar);
+    } catch (e) {
+      continue;
+    }
+    if (!candles || !candles.length) continue;
+    let hit = null;
+    for (const c of candles) {
+      if (c.t + barMs <= pos.openedAt) continue;
+      const stopTouched = pos.side === "long" ? c.l <= pos.sl : c.h >= pos.sl;
+      const targetTouched = pos.side === "long" ? c.h >= pos.tp1 : c.l <= pos.tp1;
+      if (stopTouched) { hit = { price: pos.sl, reason: "stop" }; break; }
+      if (targetTouched) { hit = { price: pos.tp1, reason: "target" }; break; }
+    }
+    if (hit) await closePosition(pos.id, hit);
+  }
 }
 
 async function refreshMarks() {
@@ -1465,11 +1684,49 @@ async function refreshMarks() {
 
 /* ---------------- paper trade history ---------------- */
 function historyStats() {
-  const h = state.history || [];
-  const wins = h.filter((x) => x.pnl > 0).length;
+  const h = (state.history || []).slice().reverse();
+  const wins = h.filter((x) => Number(x.pnl) > 0).length;
   const decided = h.filter((x) => Number(x.pnl) !== 0).length;
   const net = h.reduce((sum, x) => sum + (Number(x.pnl) || 0), 0);
-  return { count: h.length, wins, net, winRate: decided ? Math.round((wins / decided) * 100) : null };
+  const rs = h.filter((x) => Number(x.riskAmt) > 0).map((x) => (Number(x.pnl) || 0) / Number(x.riskAmt));
+  const avgR = rs.length ? rs.reduce((sum, v) => sum + v, 0) / rs.length : null;
+  let equity = 0;
+  let peak = 0;
+  let maxDD = 0;
+  const curve = h.map((x) => {
+    equity += Number(x.pnl) || 0;
+    peak = Math.max(peak, equity);
+    maxDD = Math.max(maxDD, peak - equity);
+    return equity;
+  });
+  return { count: h.length, wins, net, winRate: decided ? Math.round((wins / decided) * 100) : null, avgR, maxDD, curve };
+}
+
+function dateTimeStr(ts) {
+  const locale = state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+  const d = new Date(ts);
+  return d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
+function drawEquityCurve(curve) {
+  const svg = $("histCurve");
+  if (!svg) return;
+  if (!curve || curve.length < 2) { svg.hidden = true; return; }
+  svg.hidden = false;
+  const w = 300;
+  const h = 44;
+  const min = Math.min(0, ...curve);
+  const max = Math.max(0, ...curve);
+  const span = max - min || 1;
+  const pts = curve.map((v, i) => {
+    const x = curve.length === 1 ? 0 : (i / (curve.length - 1)) * w;
+    const y = h - ((v - min) / span) * (h - 4) - 2;
+    return x.toFixed(1) + "," + y.toFixed(1);
+  });
+  const zeroY = (h - ((0 - min) / span) * (h - 4) - 2).toFixed(1);
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+  svg.innerHTML = '<line x1="0" y1="' + zeroY + '" x2="' + w + '" y2="' + zeroY + '" stroke="#24324a" stroke-width="1" />' +
+    '<polyline fill="none" stroke="#10b981" stroke-width="1.6" points="' + pts.join(" ") + '" />';
 }
 
 function renderHistory() {
@@ -1482,6 +1739,9 @@ function renderHistory() {
   const pnlEl = $("histPnl");
   pnlEl.textContent = st.count ? (st.net >= 0 ? "+$" : "-$") + fmtMoney(Math.abs(st.net)) : "—";
   pnlEl.className = "num" + (st.count ? (st.net >= 0 ? " pos" : " neg") : "");
+  if ($("histAvgR")) $("histAvgR").textContent = st.avgR === null ? "—" : (st.avgR >= 0 ? "+" : "") + st.avgR.toFixed(2) + "R";
+  if ($("histMaxDD")) $("histMaxDD").textContent = st.count ? "$" + fmtMoney(st.maxDD) : "—";
+  drawEquityCurve(st.curve);
   $("histWrap").hidden = !h.length;
   $("histEmpty").hidden = !!h.length;
   body.innerHTML = "";
@@ -1489,7 +1749,7 @@ function renderHistory() {
     const tr = document.createElement("tr");
     const pnl = Number(x.pnl) || 0;
     tr.innerHTML = `
-      <td>${timeStr(x.closedAt)}</td>
+      <td>${dateTimeStr(x.closedAt)}</td>
       <td><strong>${x.name}</strong><br><span class="muted">${x.venueName || ""} · ${x.tf || ""}</span></td>
       <td class="${x.side === "long" ? "pos" : "neg"}">${x.side === "long" ? t("biasLong") : t("biasShort")}</td>
       <td class="num">${fmtPrice(x.entry)}</td>
@@ -1725,7 +1985,7 @@ async function loadMarket(userTriggered) {
       chartView.offset += candles.length - prevCount;
     }
     state.ticker = ticker;
-    state.analysis = analyze(candles, state.bar);
+    state.analysis = analyze(candles, state.bar, ticker ? Number(ticker.last) : null);
     state.lastGoodAt = Date.now();
     hideChartMessage();
 
@@ -1759,7 +2019,7 @@ async function loadMarket(userTriggered) {
     state.loading = false;
     $("refreshBtn").disabled = false;
   }
-  refreshMarks();
+  refreshMarks().then(() => checkStops());
 }
 
 /* ---------------- i18n wiring ---------------- */
@@ -1924,7 +2184,7 @@ function wireEvents() {
   const modal = $("approvalModal");
   $("openApproveBtn").addEventListener("click", () => {
     const a = state.analysis;
-    if (!a) return;
+    if (!a || a.bias === "neutral") return;
     const side = a.bias === "short" ? t("biasShort") : t("biasLong");
     $("modalSummary").innerHTML = state.lang === "ar"
       ? `<strong>الأصل:</strong> ${instrumentSymbol(state.instId)} (${TIMEFRAME_LABELS[state.bar]})<br>
@@ -1992,6 +2252,7 @@ function wireEvents() {
 
 /* ---------------- boot ---------------- */
 function boot() {
+  migrateStorage();
   const venueSel = $("venueSelect");
   const list = Object.values(venues());
   if (venueSel) {
