@@ -47,6 +47,8 @@ function loadRiskSettings() {
   set("riskInput", raw.riskPct);
   set("feeInput", raw.fee);
   set("slipInput", raw.slip);
+  set("slMultInput", raw.slMult);
+  set("tpMultInput", raw.tpMult);
 }
 
 function saveRiskSettings() {
@@ -55,9 +57,36 @@ function saveRiskSettings() {
       capital: inputNumber($("capitalInput"), 1000),
       riskPct: inputNumber($("riskInput"), 1),
       fee: inputNumber($("feeInput"), 0),
-      slip: inputNumber($("slipInput"), 0)
+      slip: inputNumber($("slipInput"), 0),
+      slMult: currentSlMult(),
+      tpMult: currentTpMult()
     }));
   } catch (e) { /* ignore */ }
+}
+
+/* Stop and target are placed at a multiple of ATR. 1.5 and 2.5 are the values
+   this app has always used, so nothing changes until the user edits them. */
+const DEFAULT_SL_MULT = 1.5;
+const DEFAULT_TP_MULT = 2.5;
+
+function readMult(id, fallback) {
+  const el = $(id);
+  if (!el) return fallback;
+  const v = inputNumber(el, fallback);
+  return Number.isFinite(v) && v > 0 && v <= 10 ? v : fallback;
+}
+function currentSlMult() { return readMult("slMultInput", DEFAULT_SL_MULT); }
+function currentTpMult() { return readMult("tpMultInput", DEFAULT_TP_MULT); }
+
+/* Recomputes the plan from the candles already in memory, so editing a
+   multiplier updates the levels, the chart and the scanner without a refetch. */
+function recomputeAnalysis() {
+  if (state.candles && state.candles.length) {
+    state.analysis = analyze(state.candles, state.bar, state.ticker ? Number(state.ticker.last) : null, currentSlMult(), currentTpMult());
+  }
+  renderAnalysis();
+  drawChart();
+  renderScanner();
 }
 
 function migrateStorage() {
@@ -99,6 +128,25 @@ const I18N = {
     statusLoading: "جارٍ تحميل بيانات السوق الحقيقية…",
     chipLevels: "المستويات",
     levelsTitle: "سيناريو تعليمي على البيانات الحالية (الدخول = آخر سعر)، وليس توصية.",
+    slMultLbl: "وقف (× ATR)",
+    tpMultLbl: "هدف (× ATR)",
+    multHint: "الافتراضي 1.5 للوقف و2.5 للهدف. الصفقة المفتوحة تحتفظ بالمضاعفات التي فُتحت بها.",
+    multNote: (sl, tp) => `المضاعفات الحالية: وقف ${num(sl)}×ATR، هدف ${num(tp)}×ATR.`,
+    btTitle: "اختبار سريع",
+    btHint: "يشغّل نفس منطق الإشارة على الشموع المحمّلة الآن. كل رقم مقرون بعدد الصفقات التي أنتجته.",
+    btRun: "تشغيل الاختبار",
+    btFew: "الشموع المحمّلة قليلة للاختبار. حمّل شموعاً أكثر أو جرّب إطاراً آخر.",
+    btSample: "عدد الصفقات",
+    btWinRate: "نسبة الربح",
+    btAvgR: "متوسط النتيجة (R)",
+    btTotalR: "مجموع النتيجة (R)",
+    btWindow: "من / إلى",
+    btCandles: "الشموع",
+    btMult: "المضاعفات",
+    btOpenNote: "صفقة كانت مفتوحة في نهاية النافذة ولم تُحتسب.",
+    btNone: "لا صفقات في هذه النافذة: الإشارة بقيت محايدة أو لم تُغلق.",
+    btNote: "بلا رسوم وبلا انزلاق، وعلى الشموع المحمّلة فقط. ليست نتيجة متوقعة.",
+    logBacktest: (n) => `تم تشغيل اختبار سريع: ${num(n)} صفقة مغلقة.`,
     entryLbl: "دخول السيناريو",
     slLbl: "وقف السيناريو",
     tp1Lbl: "هدف السيناريو",
@@ -177,7 +225,7 @@ const I18N = {
     histMaxDDLbl: "أقصى تراجع",
     disclaimer: "أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.",
     privacyLink: "سياسة الخصوصية",
-    trademark: "يعمل هذا التطبيق على شبكة Pi. Pi وPi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.",
+    trademark: "يعمل هذا التطبيق على شبكة Pi. إن Pi و Pi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.",
     modalTitle: "تأكيد الصفقة الورقية",
     modalDesc: "لا يُرسل أي أمر إلى أي منصة. سيتم تسجيل مركز محاكى في متصفحك لتتابع الخطة.",
     cancelBtn: "إلغاء",
@@ -261,6 +309,25 @@ const I18N = {
     statusLoading: "Loading live market data…",
     chipLevels: "Levels",
     levelsTitle: "Educational scenario on the current data (entry = last price), not a recommendation.",
+    slMultLbl: "Stop (× ATR)",
+    tpMultLbl: "Target (× ATR)",
+    multHint: "Default 1.5 for the stop and 2.5 for the target. An open position keeps the multipliers it was opened with.",
+    multNote: (sl, tp) => `Current multipliers: stop ${num(sl)}×ATR, target ${num(tp)}×ATR.`,
+    btTitle: "Quick backtest",
+    btHint: "Runs the same signal logic over the candles loaded right now. Every figure is shown with the number of trades behind it.",
+    btRun: "Run the test",
+    btFew: "Not enough loaded candles to test. Load more candles or try another timeframe.",
+    btSample: "Trades",
+    btWinRate: "Win rate",
+    btAvgR: "Average result (R)",
+    btTotalR: "Total result (R)",
+    btWindow: "From / to",
+    btCandles: "Candles",
+    btMult: "Multipliers",
+    btOpenNote: "One trade was still open at the end of the window and is not counted.",
+    btNone: "No trades in this window: the signal stayed neutral or never closed.",
+    btNote: "No fees and no slippage, on the loaded candles only. Not a forecast.",
+    logBacktest: (n) => `Ran a quick backtest: ${num(n)} closed trades.`,
     entryLbl: "Scenario entry",
     slLbl: "Scenario stop",
     tp1Lbl: "Scenario target",
@@ -774,7 +841,7 @@ function vwapAnchor(candles, resetDaily) {
 }
 
 /* ---------------- analysis ---------------- */
-function analyze(candles, bar, lastPrice) {
+function analyze(candles, bar, lastPrice, slMultIn, tpMultIn) {
   if (candles.length < 40) return null;
   const closes = candles.map((c) => c.c);
   const i = closes.length - 1;
@@ -835,8 +902,8 @@ function analyze(candles, bar, lastPrice) {
   const bias = longWeight > shortWeight ? "long" : shortWeight > longWeight ? "short" : "neutral";
   const alignment = Math.round((Math.abs(longWeight - shortWeight) / totalWeight) * 100);
 
-  const slMult = 1.5;
-  const tpMult = 2.5;
+  const slMult = Number.isFinite(slMultIn) && slMultIn > 0 ? slMultIn : DEFAULT_SL_MULT;
+  const tpMult = Number.isFinite(tpMultIn) && tpMultIn > 0 ? tpMultIn : DEFAULT_TP_MULT;
   const sl = bias === "short" ? entry + slMult * atrNow : entry - slMult * atrNow;
   const tp1 = bias === "short" ? entry - tpMult * atrNow : entry + tpMult * atrNow;
   const risk = Math.abs(entry - sl);
@@ -862,6 +929,8 @@ function analyze(candles, bar, lastPrice) {
     sl,
     tp1,
     rr,
+    slMult,
+    tpMult,
     ema50Ready,
     vwapReset,
     vwapAtMidnight,
@@ -1465,6 +1534,7 @@ function renderAnalysis() {
   $("slVal").textContent = fmtPrice(a.sl);
   $("tp1Val").textContent = fmtPrice(a.tp1);
   $("rrVal").textContent = `1 : ${a.rr.toFixed(2)}`;
+  if ($("multNote")) $("multNote").textContent = t("multNote", a.slMult, a.tpMult);
   $("rsiReadout").textContent = a.rsi === null ? "—" : a.rsi.toFixed(1);
   $("macdReadout").textContent = (a.macdHist >= 0 ? "+" : "") + a.macdHist.toFixed(decimalsFor(Math.abs(a.macdHist) || 1));
   $("atrReadout").textContent = fmtPrice(a.atr);
@@ -1743,6 +1813,8 @@ function openPaperTrade() {
     riskAmt,
     feePct: costs.fee,
     slipPct: costs.slip,
+    slMult: a.slMult,
+    tpMult: a.tpMult,
     openedAt: Date.now(),
     status: "open",
     mark: fill
@@ -2034,7 +2106,7 @@ async function runScanner(announce) {
       const candles = await withTimeout(getCandles(v.id, tgt.inst.id, tgt.bar), SCAN_TIMEOUT_MS);
       if (!candles) { failures++; } else {
         failures = 0;
-        const a = analyze(candles, tgt.bar);
+        const a = analyze(candles, tgt.bar, null, currentSlMult(), currentTpMult());
         if (a) rows.push({ inst: tgt.inst, bar: tgt.bar, a });
       }
     } catch (e) {
@@ -2226,7 +2298,7 @@ async function loadMarket(userTriggered) {
       chartView.offset += candles.length - prevCount;
     }
     state.ticker = ticker;
-    state.analysis = analyze(candles, state.bar, ticker ? Number(ticker.last) : null);
+    state.analysis = analyze(candles, state.bar, ticker ? Number(ticker.last) : null, currentSlMult(), currentTpMult());
     state.lastGoodAt = Date.now();
     state.fallbackTried = false;
     hideChartMessage();
@@ -2256,7 +2328,7 @@ async function loadMarket(userTriggered) {
       const cached = readCandleCache(state.venueId + "|" + state.instId + "|" + state.bar);
       if (cached) {
         state.candles = cached.data;
-        state.analysis = analyze(cached.data, state.bar, null);
+        state.analysis = analyze(cached.data, state.bar, null, currentSlMult(), currentTpMult());
         state.lastGoodAt = cached.at;
         hideChartMessage();
         setStatus(t("cachedData", timeStr(cached.at)), true, { key: "cachedData", args: [timeStr(cached.at)] });
@@ -2318,7 +2390,96 @@ function applyLanguage() {
   renderHistory();
   renderLog();
   renderPositions();
+  renderBacktest();
   updatePiButton();
+}
+
+/* ---------------- quick backtest ---------------- */
+/* Runs the same analyze() logic bar by bar over the candles already in memory:
+   a signal on a closed bar enters at the next bar's open, the stop and target
+   are ATR multiples, and a bar that touches both counts as the stop, the same
+   rule the live position check uses. No fees, no slippage, no forecast. */
+function runBacktest(candles, bar, slMult, tpMult) {
+  const need = 60;
+  const res = { trades: [], open: null, slMult, tpMult, candles: candles.length, from: null, to: null };
+  if (!Array.isArray(candles) || candles.length < need + 10) return res;
+  let i = need;
+  while (i < candles.length - 1) {
+    const a = analyze(candles.slice(0, i + 1), bar, null, slMult, tpMult);
+    if (!a || a.bias === "neutral" || !(a.atr > 0)) { i++; continue; }
+    const entryBar = candles[i + 1];
+    const entry = Number(entryBar.o);
+    if (!Number.isFinite(entry) || entry <= 0) { i++; continue; }
+    const long = a.bias === "long";
+    const sl = long ? entry - slMult * a.atr : entry + slMult * a.atr;
+    const tp = long ? entry + tpMult * a.atr : entry - tpMult * a.atr;
+    let exit = null, reason = null, jEnd = null;
+    for (let j = i + 1; j < candles.length; j++) {
+      const c = candles[j];
+      const stopHit = long ? c.l <= sl : c.h >= sl;
+      const tpHit = long ? c.h >= tp : c.l <= tp;
+      if (stopHit) { exit = sl; reason = "stop"; jEnd = j; break; }
+      if (tpHit) { exit = tp; reason = "target"; jEnd = j; break; }
+    }
+    const risk = Math.abs(entry - sl);
+    if (exit === null) {
+      res.open = { side: a.bias, entry, sl, tp, at: entryBar.t };
+      break;
+    }
+    if (risk > 0) {
+      const r = (long ? exit - entry : entry - exit) / risk;
+      res.trades.push({ side: a.bias, entry, sl, tp, exit, reason, r, at: entryBar.t, closedAt: candles[jEnd].t });
+    }
+    i = jEnd + 1;
+  }
+  if (res.trades.length) {
+    res.from = res.trades[0].at;
+    res.to = res.trades[res.trades.length - 1].closedAt;
+  }
+  return res;
+}
+
+function backtestStats(res) {
+  const n = res.trades.length;
+  const wins = res.trades.filter((x) => x.r > 0).length;
+  const sumR = res.trades.reduce((acc, x) => acc + x.r, 0);
+  return { n, wins, losses: n - wins, sumR, avgR: n ? sumR / n : 0 };
+}
+
+function renderBacktest() {
+  const box = $("btOut");
+  if (!box) return;
+  const res = state.backtest;
+  if (!res) { box.innerHTML = ""; return; }
+  const st = backtestStats(res);
+  const rows = [];
+  const kv = (label, value, cls) => rows.push(`<div class="kv"><span class="muted">${esc(label)}</span><strong class="${cls || "num"}" dir="ltr">${esc(value)}</strong></div>`);
+  if (!st.n) {
+    box.innerHTML = `<p class="muted small">${esc(t("btNone"))}</p>`;
+    return;
+  }
+  kv(t("btSample"), String(st.n));
+  kv(t("btWinRate"), `${Math.round((st.wins / st.n) * 100)}% (${st.wins}/${st.n})`, st.wins >= st.losses ? "pos" : "neg");
+  kv(t("btAvgR"), `${st.avgR >= 0 ? "+" : ""}${st.avgR.toFixed(2)}R`, st.avgR >= 0 ? "pos" : "neg");
+  kv(t("btTotalR"), `${st.sumR >= 0 ? "+" : ""}${st.sumR.toFixed(2)}R`, st.sumR >= 0 ? "pos" : "neg");
+  kv(t("btCandles"), String(res.candles));
+  kv(t("btMult"), `${res.slMult}× / ${res.tpMult}×`);
+  if (res.from && res.to) kv(t("btWindow"), `${timeStr(res.from)} — ${timeStr(res.to)}`);
+  let html = rows.join("");
+  if (res.open) html += `<p class="muted small">${esc(t("btOpenNote"))}</p>`;
+  html += `<p class="muted small">${esc(t("btNote"))}</p>`;
+  box.innerHTML = html;
+}
+
+function runBacktestFromUi() {
+  const candles = state.candles || [];
+  if (candles.length < 70) {
+    if ($("btOut")) $("btOut").innerHTML = `<p class="muted small">${esc(t("btFew"))}</p>`;
+    return;
+  }
+  state.backtest = runBacktest(candles, state.bar, currentSlMult(), currentTpMult());
+  renderBacktest();
+  addLog("logBacktest", state.backtest.trades.length);
 }
 
 /* ---------------- Pi integration ---------------- */
@@ -2393,6 +2554,12 @@ function applyEnvLabel() {
 /* ---------------- events ---------------- */
 function wireEvents() {
   $("refreshBtn").addEventListener("click", () => loadMarket(true));
+  ["slMultInput", "tpMultInput"].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("change", () => { saveRiskSettings(); recomputeAnalysis(); });
+  });
+  if ($("btRunBtn")) $("btRunBtn").addEventListener("click", runBacktestFromUi);
   if ($("zoomInBtn")) $("zoomInBtn").addEventListener("click", () => zoomBy(0.75));
   if ($("zoomOutBtn")) $("zoomOutBtn").addEventListener("click", () => zoomBy(1.33));
   if ($("zoomResetBtn")) $("zoomResetBtn").addEventListener("click", () => resetChartView());

@@ -103,6 +103,7 @@
           <div class="metric"><span class="muted" data-i18n="tp1Lbl">Target (TP1)</span><strong id="tp1Val" class="num pos">—</strong></div>
           <div class="metric"><span class="muted" data-i18n="rrLbl">Risk / reward</span><strong id="rrVal" class="num">—</strong></div>
         </div>
+        <p id="multNote" class="muted small mult-note"></p>
         <p id="spotShortNote" class="warn-note" data-i18n="spotShortNote" hidden>A short setup on a spot pair cannot be executed without margin or derivatives. Paper only.</p>
 
         <p class="muted small" data-i18n="chartHint">Pinch or use + / − to zoom the time axis, drag to pan, double-tap to reset.</p>
@@ -245,6 +246,15 @@
           <input id="slipInput" type="text" inputmode="decimal" autocomplete="off" value="0" />
         </label>
         <p class="muted small" data-i18n="costHint">Deducted from the paper result. Both default to 0 so your current numbers do not change.</p>
+        <label class="field">
+          <span data-i18n="slMultLbl">Stop (× ATR)</span>
+          <input id="slMultInput" type="text" inputmode="decimal" autocomplete="off" value="1.5" />
+        </label>
+        <label class="field">
+          <span data-i18n="tpMultLbl">Target (× ATR)</span>
+          <input id="tpMultInput" type="text" inputmode="decimal" autocomplete="off" value="2.5" />
+        </label>
+        <p class="muted small" data-i18n="multHint">Default 1.5 for the stop and 2.5 for the target. An open position keeps the multipliers it was opened with.</p>
         <div class="kv"><span class="muted" data-i18n="riskAmtLbl">Risk amount</span><strong id="riskAmtVal" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="posSizeLbl">Position notional</span><strong id="posSizeVal" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="unitsLbl">Units</span><strong id="unitsVal" class="num">—</strong></div>
@@ -256,6 +266,13 @@
         <p id="neutralNote" class="warn-note" data-i18n="neutralNote" hidden>Bias is neutral, so the review button is disabled until a direction appears.</p>
         <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
         <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
+      </div>
+
+      <div class="card" id="btCard">
+        <div class="card-title"><h2 data-i18n="btTitle">Quick backtest</h2></div>
+        <p class="muted small" data-i18n="btHint">Runs the same signal logic over the candles loaded right now. Every figure is shown with the number of trades behind it.</p>
+        <button id="btRunBtn" class="btn-ghost" type="button" data-i18n="btRun">Run the test</button>
+        <div id="btOut" class="bt-out"></div>
       </div>
     </aside>
   </main>
