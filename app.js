@@ -1488,6 +1488,10 @@ async function runScanner(announce) {
   if (announce) addLog(t("scanDone", rows.length));
 }
 
+function narrowView() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(max-width: 560px)").matches;
+}
+
 function renderScanner() {
   const body = $("scannerBody");
   const rows = state.scanRows || [];
@@ -1501,7 +1505,7 @@ function renderScanner() {
     tr.className = "scan-row";
     const cls = row.a.bias === "long" ? "pos" : row.a.bias === "short" ? "neg" : "muted";
     tr.innerHTML = `
-      <td><strong>${row.inst.symbol || row.inst.id}</strong></td>
+      <td><strong>${narrowView() ? row.inst.base || row.inst.symbol || row.inst.id : row.inst.symbol || row.inst.id}</strong></td>
       <td>${TIMEFRAME_LABELS[row.bar]}</td>
       <td class="${cls}"><strong>${row.a.bias === "long" ? t("biasLong") : row.a.bias === "short" ? t("biasShort") : t("biasNeutral")}</strong></td>
       <td>${row.a.alignment}%</td>
@@ -1891,9 +1895,13 @@ function wireEvents() {
   if ($("chartRetryBtn")) $("chartRetryBtn").addEventListener("click", () => loadMarket(true));
 
   let resizeTimer;
+  let wasNarrow = narrowView();
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(drawChart, 120);
+    resizeTimer = setTimeout(() => {
+      drawChart();
+      if (narrowView() !== wasNarrow) { wasNarrow = narrowView(); renderScanner(); }
+    }, 120);
   });
 
   setInterval(() => {
