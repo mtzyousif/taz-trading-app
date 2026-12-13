@@ -23,6 +23,7 @@ const STORE_POSITIONS = "taz.paper.v1";
 const STORE_LOG = "taz.log.v1";
 const STORE_VENUE = "taz.venue.v1";
 const STORE_HISTORY = "taz.history.v1";
+const STORE_LANG = "taz.lang.v1";
 
 const TIMEFRAME_LABELS = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "6h": "6h", "1d": "1D", "1W": "1W", "1M": "1M" };
 
@@ -76,7 +77,7 @@ const I18N = {
     volLblBase: "حجم ٢٤ ساعة (الأصل)",
     venueLbl: "المنصة",
     venueNote: "بيانات من الواجهة العامة للمنصة، بدون مفاتيح ولا حساب.",
-    scanVenue: (v) => `ماسح الفرص — ${v}`,
+    scanVenue: (v) => `ماسح الفرص — ${num(v)}`,
     scoreTitle: "لماذا هذا الاتجاه",
     scoreHint: "كل عامل محسوب من الشموع الحقيقية على الإطار المختار. الدرجة تعني عدد العوامل المتوافقة، وليست توقعاً أو نسبة دقة.",
     scoreTotalLbl: "التوافق",
@@ -108,15 +109,15 @@ const I18N = {
     biasLong: "شراء",
     biasShort: "بيع",
     biasNeutral: "محايد",
-    statusOk: (venue, name, tf, n, ts) => `${venue} · ${name} · ${tf} · ${n} شمعة · آخر تحديث ${timeStr(ts)}`,
+    statusOk: (venue, name, tf, n, ts) => `${num(venue)} · ${num(name)} · ${num(tf)} · ${num(n)} شمعة · آخر تحديث ${num(timeStr(ts))}`,
     statusError: (msg) => `تعذر تحميل بيانات السوق: ${msg}`,
-    statusStale: (ts) => `تعذر التحديث — تُعرض آخر بيانات ناجحة (${timeStr(ts)})`,
+    statusStale: (ts) => `تعذر التحديث — تُعرض آخر بيانات ناجحة (${num(timeStr(ts))})`,
     scanDone: (n) => `تم فحص ${n} سوقاً.`,
-    logRefreshed: (venue, name, tf) => `تم تحديث ${name} (${tf}) من ${venue}.`,
-    logOpened: (side, name, price, venue) => `صفقة ورقية ${side} على ${name} (${venue}) عند ${price}.`,
-    logClosed: (name, pnl) => `تم إغلاق صفقة ${name} — النتيجة ${pnl}.`,
+    logRefreshed: (venue, name, tf) => `تم تحديث ${num(name)} (${num(tf)}) من ${num(venue)}.`,
+    logOpened: (side, name, price, venue) => `صفقة ورقية ${side} على ${num(name)} (${num(venue)}) عند ${num(price)}.`,
+    logClosed: (name, pnl) => `تم إغلاق صفقة ${num(name)} — النتيجة ${pnl}.`,
     logCleared: "تم مسح السجل والصفقات الورقية.",
-    logPi: (u, env) => `تم تسجيل الدخول بـ Pi باسم ${u} (${env}).`,
+    logPi: (u, env) => `تم تسجيل الدخول بـ Pi باسم ${num(u)} (${env}).`,
     logPiOff: "تسجيل الدخول بـ Pi يعمل داخل متصفح Pi فقط، بعد تسجيل التطبيق في بوابة مطوري Pi.",
     envMainnet: "شبكة Pi الرئيسية",
     envTestnet: "شبكة Pi التجريبية",
@@ -131,10 +132,10 @@ const I18N = {
     unitsSuffix: "",
     langBtn: "English",
     retryBtn: "إعادة المحاولة",
-    piBtnSoon: "تسجيل Pi (قريباً)",
+    piBtnSoon: "دخول Pi (قريباً)",
     piSoonHint: "تسجيل الدخول بـ Pi سيتفعّل بعد تسجيل التطبيق في بوابة مطوري Pi. حتى ذلك الحين يعمل التطبيق ببيانات السوق العامة وبدون حساب.",
-    venuePublic: (v) => `${v} · بيانات عامة`,
-    clearBtn: "مسح السجل",
+    venuePublic: (v) => `${num(v)} · بيانات عامة`,
+    clearBtn: "مسح النشاط",
     logTitle: "سجل النشاط",
     histTitle: "سجل الصفقات الورقية",
     histClosedLbl: "صفقات مغلقة",
@@ -150,11 +151,17 @@ const I18N = {
     confirmClearHist: "مسح كل الصفقات المغلقة من هذا المتصفح؟",
     histNoData: "لا شيء للتصدير بعد.",
     staleTag: "بيانات قديمة",
-    updatedLbl: (t2) => `تحديث ${t2}`,
-    candleLbl: (t2) => `آخر شمعة ${t2}`,
-    venueError: (v) => `تعذر الوصول إلى ${v}. البيانات المعروضة قد تكون قديمة.`,
-    noHistory: (tf, v) => `لا يوجد سجل كافٍ من ${v} لبناء إطار ${tf}. جرّب إطاراً أقصر.`,
+    updatedLbl: (t2) => `تحديث ${num(t2)}`,
+    candleLbl: (t2) => `آخر شمعة ${num(t2)}`,
+    venueError: (v) => `تعذر الوصول إلى ${num(v)}. البيانات المعروضة قد تكون قديمة.`,
+    noHistory: (tf, v) => `لا يوجد سجل كافٍ من ${num(v)} لبناء إطار ${num(tf)}. جرّب إطاراً أقصر.`,
     paperOnlyShort: "ورقي فقط",
+    zoomIn: "تكبير",
+    zoomOut: "تصغير",
+    zoomReset: "إعادة ضبط التكبير",
+    zoomBars: (v, n) => `${num(v)}/${num(n)}`,
+    levWarn: "قيمة المركز أكبر من رأس المال: هذه الخطة تفترض رافعة مالية.",
+    chartHint: "قرّب بإصبعين أو استخدم + و − لتكبير محور الوقت، اسحب للتنقل، واضغط مرتين للعودة.",
   },
   en: {
     dir: "ltr",
@@ -273,6 +280,12 @@ const I18N = {
     venueError: (v) => `Could not reach ${v}. The data on screen may be out of date.`,
     noHistory: (tf, v) => `${v} does not have enough history for a ${tf} bar. Try a shorter timeframe.`,
     paperOnlyShort: "Paper only",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    zoomReset: "Reset zoom",
+    zoomBars: (v, n) => `${num(v)}/${num(n)}`,
+    levWarn: "Notional is larger than your capital: this plan assumes leverage.",
+    chartHint: "Pinch or use + / − to zoom the time axis, drag to pan, double-tap to reset.",
   }
 };
 
@@ -679,6 +692,76 @@ const canvas = $("chartCanvas");
 const ctx = canvas.getContext("2d");
 let hoverIndex = null;
 
+/* Chart viewport: how many bars are visible and how far the window is scrolled
+   back from the newest bar. 0 bars means "use the default fitted view". */
+const CHART_DEFAULT_BARS = 120;
+const CHART_MIN_BARS = 20;
+const chartView = { bars: CHART_DEFAULT_BARS, offset: 0 };
+let lastPlot = null;
+
+function chartWindow() {
+  const n = state.candles.length;
+  if (!n) return { start: 0, end: 0, bars: 0, n: 0, zoomed: false };
+  if (!Number.isFinite(chartView.bars)) chartView.bars = CHART_DEFAULT_BARS;
+  if (!Number.isFinite(chartView.offset)) chartView.offset = 0;
+  const bars = Math.max(CHART_MIN_BARS, Math.min(Math.round(chartView.bars), n));
+  const maxOffset = Math.max(0, n - bars);
+  const offset = Math.max(0, Math.min(Math.round(chartView.offset), maxOffset));
+  const end = n - offset;
+  const start = Math.max(0, end - bars);
+  return { start, end, bars: end - start, n, zoomed: bars < n || offset > 0 };
+}
+
+function resetChartView(redraw) {
+  chartView.bars = CHART_DEFAULT_BARS;
+  chartView.offset = 0;
+  if (redraw !== false) { drawChart(); updateZoomUi(); }
+}
+
+function setChartView(bars, offset) {
+  if (!Number.isFinite(bars) || !Number.isFinite(offset)) return;
+  chartView.bars = Math.max(CHART_MIN_BARS, Math.round(bars));
+  chartView.offset = Math.max(0, Math.round(offset));
+  drawChart();
+  updateZoomUi();
+}
+
+function zoomBy(factor) {
+  const w = chartWindow();
+  if (!w.n) return;
+  const nextBars = Math.max(CHART_MIN_BARS, Math.min(w.n, Math.round(w.bars * factor)));
+  const center = w.start + w.bars / 2;
+  let newEnd = Math.round(center + nextBars / 2);
+  newEnd = Math.max(nextBars, Math.min(w.n, newEnd));
+  setChartView(nextBars, w.n - newEnd);
+}
+
+function panByBars(delta) {
+  if (!Number.isFinite(delta) || !delta) return;
+  const w = chartWindow();
+  const maxOffset = Math.max(0, w.n - w.bars);
+  const next = Math.max(0, Math.min(maxOffset, w.offset + delta));
+  if (next === w.offset) return;
+  chartView.offset = next;
+  drawChart();
+  updateZoomUi();
+}
+
+function updateZoomUi() {
+  const w = chartWindow();
+  const label = $("zoomLabel");
+  const zin = $("zoomInBtn");
+  const zout = $("zoomOutBtn");
+  const reset = $("zoomResetBtn");
+  if (label) {
+    label.textContent = t("zoomBars", w.bars, w.n);
+    label.hidden = !w.zoomed;
+  }
+  if (zin) zin.disabled = w.bars <= CHART_MIN_BARS;
+  if (zout) zout.disabled = w.bars >= w.n;
+  if (reset) reset.disabled = !w.zoomed;
+}
+
 function sizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
@@ -697,10 +780,11 @@ function drawChart() {
   const a = state.analysis;
 
   if (!candles.length || !a) {
+    lastPlot = null;
     ctx.fillStyle = "#93a4bc";
     ctx.font = "14px Tahoma, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(t("noData"), w / 2, h / 2);
+    ctx.fillText(state.loading ? t("statusLoading") : t("noData"), w / 2, h / 2);
     return;
   }
 
@@ -711,8 +795,10 @@ function drawChart() {
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
 
-  const view = candles.slice(-120);
-  const offset = candles.length - view.length;
+  const win = chartWindow();
+  const view = candles.slice(win.start, win.end);
+  const offset = win.start;
+  if (!view.length) return;
   const lows = view.map((c) => c.l);
   const highs = view.map((c) => c.h);
   let minP = Math.min(...lows);
@@ -728,6 +814,7 @@ function drawChart() {
   const toY = (v) => padT + plotH - ((v - minP) / Math.max(maxP - minP, 1e-9)) * plotH;
   const step = plotW / view.length;
   const toX = (i) => padL + i * step + step / 2;
+  lastPlot = { padL, padR, padT, padB, plotW, plotH, step, start: win.start, bars: win.bars };
 
   // grid + price axis
   ctx.font = "11px Tahoma, sans-serif";
@@ -854,12 +941,12 @@ function drawChart() {
       ctx.setLineDash([]);
       const text = `${label} ${fmtPrice(value)}`;
       ctx.font = "bold 11px Tahoma, sans-serif";
-      ctx.textAlign = "left";
+      ctx.textAlign = "right";
       const tw = ctx.measureText(text).width;
       ctx.fillStyle = "rgba(10, 14, 23, 0.86)";
-      ctx.fillRect(padL + 4, y - 9, tw + 10, 18);
+      ctx.fillRect(padL + plotW - tw - 10, y - 9, tw + 10, 18);
       ctx.fillStyle = color;
-      ctx.fillText(text, padL + 9, y);
+      ctx.fillText(text, padL + plotW - 6, y);
     };
     drawLevel(a.tp1, "TP1", "#10b981");
     drawLevel(a.entry, "ENTRY", "#3b82f6");
@@ -895,29 +982,138 @@ function drawChart() {
     ctx.font = "11px Tahoma, sans-serif";
     const tw = ctx.measureText(label).width;
     ctx.fillStyle = "rgba(12, 18, 29, 0.92)";
-    ctx.fillRect(padL + 4, padT + 2, tw + 12, 18);
+    ctx.fillRect(padL + plotW - tw - 12, padT + 2, tw + 12, 18);
     ctx.fillStyle = "#cbd5e1";
-    ctx.textAlign = "left";
-    ctx.fillText(label, padL + 10, padT + 11);
+    ctx.textAlign = "right";
+    ctx.fillText(label, padL + plotW - 6, padT + 11);
   }
 }
 
-canvas.addEventListener("pointermove", (e) => {
+function indexAt(clientX) {
+  if (!lastPlot) return null;
   const rect = canvas.getBoundingClientRect();
-  const padL = 10;
-  const padR = 78;
-  const plotW = rect.width - padL - padR;
-  const view = state.candles.slice(-120);
-  if (!view.length) return;
-  const rel = e.clientX - rect.left - padL;
-  const idx = Math.floor((rel / plotW) * view.length);
-  hoverIndex = idx >= 0 && idx < view.length ? idx : null;
-  drawChart();
+  const rel = clientX - rect.left - lastPlot.padL;
+  const idx = Math.floor(rel / lastPlot.step);
+  return idx >= 0 && idx < lastPlot.bars ? idx : null;
+}
+
+/* ---- mouse: crosshair, drag to pan, double-click to reset, ctrl+wheel to zoom ---- */
+let mouseDrag = null;
+canvas.addEventListener("mousemove", (e) => {
+  if (mouseDrag) {
+    mouseDrag.acc += e.clientX - mouseDrag.x;
+    mouseDrag.x = e.clientX;
+    if (lastPlot && Math.abs(mouseDrag.acc) >= lastPlot.step) {
+      const bars = Math.trunc(mouseDrag.acc / lastPlot.step);
+      mouseDrag.acc -= bars * lastPlot.step;
+      mouseDrag.moved = true;
+      panByBars(bars);
+    }
+    return;
+  }
+  const idx = indexAt(e.clientX);
+  if (idx !== hoverIndex) { hoverIndex = idx; drawChart(); }
 });
-canvas.addEventListener("pointerleave", () => {
+canvas.addEventListener("mouseleave", () => {
   hoverIndex = null;
   drawChart();
 });
+canvas.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  mouseDrag = { x: e.clientX, acc: 0, moved: false };
+  canvas.style.cursor = "grabbing";
+  e.preventDefault();
+});
+window.addEventListener("mouseup", () => {
+  if (!mouseDrag) return;
+  mouseDrag = null;
+  canvas.style.cursor = "";
+});
+canvas.addEventListener("dblclick", (e) => {
+  e.preventDefault();
+  resetChartView();
+});
+canvas.addEventListener("wheel", (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  zoomBy(e.deltaY > 0 ? 1.18 : 0.85);
+}, { passive: false });
+
+/* ---- touch: pinch to zoom the time axis, horizontal drag to pan, double-tap to reset ----
+   touch-action: pan-y keeps vertical page scrolling working; only horizontal
+   moves and two-finger pinches are taken over by the chart. */
+let touchState = null;
+let lastTap = { t: 0, x: 0, y: 0 };
+function touchDist(a, b) {
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+canvas.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 2) {
+    touchState = { mode: "pinch", d0: touchDist(e.touches[0], e.touches[1]), bars0: chartWindow().bars, cx0: chartWindow() };
+    e.preventDefault();
+    return;
+  }
+  if (e.touches.length === 1) {
+    const tp = e.touches[0];
+    touchState = { mode: "tap", x0: tp.clientX, y0: tp.clientY, x: tp.clientX, acc: 0, t: Date.now() };
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchmove", (e) => {
+  if (!touchState) return;
+  if (touchState.mode === "pinch" && e.touches.length === 2) {
+    e.preventDefault();
+    const d = touchDist(e.touches[0], e.touches[1]);
+    if (touchState.d0 > 0 && d > 0) {
+      const bars = touchState.bars0 * (touchState.d0 / d);
+      const w = touchState.cx0;
+      const center = w.start + w.bars / 2;
+      const nextBars = Math.max(CHART_MIN_BARS, Math.min(w.n, Math.round(bars)));
+      let newEnd = Math.round(center + nextBars / 2);
+      newEnd = Math.max(nextBars, Math.min(w.n, newEnd));
+      setChartView(nextBars, w.n - newEnd);
+    }
+    return;
+  }
+  if (e.touches.length !== 1) return;
+  const tp = e.touches[0];
+  const dx = tp.clientX - touchState.x;
+  const dy = tp.clientY - touchState.y0;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+  if (touchState.mode === "tap") {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if (Math.abs(dx) > Math.abs(dy) * 1.4) touchState.mode = "pan";
+    else { touchState.mode = "scroll"; return; }
+  }
+  if (touchState.mode !== "pan") return;
+  e.preventDefault();
+  touchState.x = tp.clientX;
+  touchState.acc += dx;
+  if (lastPlot && Math.abs(touchState.acc) >= lastPlot.step) {
+    const bars = Math.trunc(touchState.acc / lastPlot.step);
+    touchState.acc -= bars * lastPlot.step;
+    panByBars(bars);
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchend", (e) => {
+  if (!touchState) return;
+  const wasTap = touchState.mode === "tap";
+  const t0 = touchState.t;
+  touchState = null;
+  if (!wasTap || e.touches.length > 0) return;
+  const now = Date.now();
+  const tp = e.changedTouches && e.changedTouches[0];
+  if (!tp) return;
+  if (now - lastTap.t < 320 && Math.abs(tp.clientX - lastTap.x) < 30 && Math.abs(tp.clientY - lastTap.y) < 30) {
+    resetChartView();
+    lastTap = { t: 0, x: 0, y: 0 };
+  } else {
+    lastTap = { t: now, x: tp.clientX, y: tp.clientY };
+  }
+  if (now - t0 < 0) return;
+});
+canvas.addEventListener("touchcancel", () => { touchState = null; });
 
 /* ---------------- rendering ---------------- */
 function renderTicker() {
@@ -1004,7 +1200,10 @@ function updateRisk() {
   const notional = units * a.entry;
   $("posSizeVal").textContent = "$" + fmtMoney(notional);
   $("unitsVal").textContent = units.toFixed(units >= 1 ? 4 : 6);
-  $("levVal").textContent = cap > 0 ? (notional / cap).toFixed(2) + "×" : "—";
+  const lev = cap > 0 ? notional / cap : 0;
+  $("levVal").textContent = cap > 0 ? lev.toFixed(2) + "×" : "—";
+  const warn = $("levWarn");
+  if (warn) warn.hidden = !(cap > 0 && lev > 1.0001);
 }
 
 function renderPositions() {
@@ -1365,6 +1564,7 @@ async function loadVenue(venueId, opts) {
   state.analysis = null;
   state.ticker = null;
   state.lastGoodAt = null;
+  resetChartView(false);
   setFreshness("idle");
   await loadMarket(false);
   runScanner(false);
@@ -1428,14 +1628,22 @@ async function loadMarket(userTriggered) {
   state.loading = true;
   $("refreshBtn").disabled = true;
   renderHeading();
-  if (!state.candles.length) setStatus(t("statusLoading"), false, { key: "statusLoading" });
+  if (!state.candles.length) {
+    setStatus(t("statusLoading"), false, { key: "statusLoading" });
+    showChartMessage(t("statusLoading"), false);
+    drawChart();
+  }
 
   try {
     const [candles, ticker] = await Promise.all([
       getCandles(state.venueId, state.instId, state.bar),
       getTicker(state.venueId, state.instId).catch(() => null)
     ]);
+    const prevCount = state.candles.length;
     state.candles = candles;
+    if (prevCount > 0 && chartView.offset > 0 && candles.length > prevCount) {
+      chartView.offset += candles.length - prevCount;
+    }
     state.ticker = ticker;
     state.analysis = analyze(candles, state.bar);
     state.lastGoodAt = Date.now();
@@ -1449,6 +1657,7 @@ async function loadMarket(userTriggered) {
     renderTicker();
     renderAnalysis();
     drawChart();
+    updateZoomUi();
     if (userTriggered) addLog(t("logRefreshed", venueName(), name, TIMEFRAME_LABELS[state.bar]));
   } catch (err) {
     if (err && err.noHistory) {
@@ -1482,7 +1691,14 @@ function applyLanguage() {
     const key = el.getAttribute("data-i18n");
     if (typeof dict[key] === "string") el.textContent = dict[key];
   });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+    const k = el.getAttribute("data-i18n-aria");
+    if (typeof dict[k] === "string") el.setAttribute("aria-label", dict[k]);
+    if (el.getAttribute("title") !== null && typeof dict[k] === "string") el.setAttribute("title", dict[k]);
+  });
   $("langBtn").textContent = dict.langBtn;
+  if ($("dataBadge") && state.instruments.length) $("dataBadge").textContent = t("venuePublic", venueName());
+  updateZoomUi();
   if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
   applyEnvLabel();
   document.title = state.lang === "ar"
@@ -1571,8 +1787,12 @@ function applyEnvLabel() {
 /* ---------------- events ---------------- */
 function wireEvents() {
   $("refreshBtn").addEventListener("click", () => loadMarket(true));
+  if ($("zoomInBtn")) $("zoomInBtn").addEventListener("click", () => zoomBy(0.75));
+  if ($("zoomOutBtn")) $("zoomOutBtn").addEventListener("click", () => zoomBy(1.33));
+  if ($("zoomResetBtn")) $("zoomResetBtn").addEventListener("click", () => resetChartView());
   $("langBtn").addEventListener("click", () => {
     state.lang = state.lang === "ar" ? "en" : "ar";
+    try { localStorage.setItem(STORE_LANG, state.lang); } catch (e) { /* ignore */ }
     applyLanguage();
     drawChart();
   });
@@ -1587,6 +1807,7 @@ function wireEvents() {
     state.candles = [];
     state.analysis = null;
     state.lastGoodAt = null;
+    resetChartView(false);
     setFreshness("idle");
     loadMarket(true);
   });
@@ -1595,6 +1816,7 @@ function wireEvents() {
     state.candles = [];
     state.analysis = null;
     state.lastGoodAt = null;
+    resetChartView(false);
     setFreshness("idle");
     loadMarket(true);
   });
@@ -1706,6 +1928,10 @@ function boot() {
   } catch (e) {
     state.log = [];
   }
+  try {
+    const savedLang = localStorage.getItem(STORE_LANG);
+    if (savedLang === "ar" || savedLang === "en") state.lang = savedLang;
+  } catch (e) { /* ignore */ }
   loadPositions();
   loadHistory();
 

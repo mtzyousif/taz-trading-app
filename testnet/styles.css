@@ -21,7 +21,7 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Naskh Arabic", "Geeza Pro", Tahoma, Arial, sans-serif;
   font-size: 15px;
   line-height: 1.45;
   overflow-x: hidden;
@@ -136,6 +136,21 @@ html[dir="ltr"] .num { text-align: left; }
 .ind-chip.active { background: rgba(59, 130, 246, 0.18); border-color: var(--accent-2); color: #bfdbfe; }
 
 .chart-wrap { position: relative; }
+.zoom-ctl { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; align-items: center; z-index: 5; }
+.zoom-btn {
+  width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem; line-height: 1; font-weight: 700;
+  background: rgba(24, 34, 52, 0.9); border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+}
+.zoom-btn:disabled { opacity: 0.4; cursor: default; }
+.zoom-label {
+  font-size: 0.68rem; color: var(--muted); background: rgba(24, 34, 52, 0.9);
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+}
+.zoom-label[hidden] { display: none; }
+@media (pointer: coarse) { .zoom-btn { width: 34px; height: 34px; } }
+.warn-note { color: var(--warn); font-size: 0.76rem; line-height: 1.45; margin-top: 8px; }
+.warn-note[hidden] { display: none; }
 canvas#chartCanvas { width: 100%; height: 390px; display: block; background: #0c121d; border-radius: 10px; border: 1px solid var(--border); touch-action: pan-y; }
 .chart-msg {
   position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;

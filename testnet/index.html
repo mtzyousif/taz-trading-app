@@ -82,6 +82,12 @@
         </div>
 
         <div class="chart-wrap">
+          <div class="zoom-ctl" role="group" aria-label="Chart zoom" dir="ltr">
+            <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" title="Zoom in">+</button>
+            <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" title="Zoom out">−</button>
+            <button id="zoomResetBtn" class="zoom-btn" type="button" aria-label="Reset zoom" data-i18n-aria="zoomReset" title="Reset zoom">⟲</button>
+            <span id="zoomLabel" class="zoom-label num" hidden></span>
+          </div>
           <canvas id="chartCanvas" height="390" aria-label="Price chart"></canvas>
           <div id="chartMsg" class="chart-msg" hidden>
             <span id="chartMsgText"></span>
@@ -96,6 +102,7 @@
           <div class="metric"><span class="muted" data-i18n="rrLbl">Risk / reward</span><strong id="rrVal" class="num">—</strong></div>
         </div>
 
+        <p class="muted small" data-i18n="chartHint">Pinch or use + / − to zoom the time axis, drag to pan, double-tap to reset.</p>
         <div class="readouts">
           <div class="readout"><span class="muted">RSI(14)</span><strong id="rsiReadout" class="num">—</strong></div>
           <div class="readout"><span class="muted">MACD</span><strong id="macdReadout" class="num">—</strong></div>
@@ -223,6 +230,7 @@
         <div class="kv"><span class="muted" data-i18n="posSizeLbl">Position notional</span><strong id="posSizeVal" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="unitsLbl">Units</span><strong id="unitsVal" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="levLbl">Notional ÷ capital</span><strong id="levVal" class="num">—</strong></div>
+        <p id="levWarn" class="warn-note" data-i18n="levWarn" hidden>Notional exceeds your capital: this plan assumes leverage.</p>
         <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
         <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
       </div>
