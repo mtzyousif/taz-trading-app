@@ -9,8 +9,9 @@
 
 /* Pi environment comes from pi-config.js, which sits next to this file.
    Two deployments share this code. The env value only selects the network label
-   and the localStorage namespace; it makes no claim about registration, and
-   nothing here connects to a Pi network. */
+   and the localStorage namespace; it makes no claim about registration.
+   The page loads the Pi SDK, and the sign-in button calls Pi.init and
+   Pi.authenticate inside Pi Browser. There is no Pi payment code. */
 function piCfg() {
   return Object.assign({ env: "mainnet", sandbox: false }, (typeof window !== "undefined" && window.TAZ_PI) || {});
 }
@@ -293,8 +294,8 @@ const I18N = {
     logPiOff: "تسجيل الدخول بـ Pi يعمل داخل متصفح Pi فقط، بعد تسجيل التطبيق في بوابة مطوري Pi.",
     envMainnet: "Mainnet · بلا تنفيذ",
     envTestnet: "Testnet · بلا تنفيذ",
-    envMainnetHint: "اسم هذه النسخة فقط: Mainnet. التطبيق لا يتصل بأي شبكة Pi ولا يرسل أوامر ولا ينقل أي Pi، وكل صفقاته ورقية.",
-    envTestnetHint: "اسم هذه النسخة فقط: Testnet. التطبيق لا يتصل بأي شبكة Pi، ولا تُرسل أوامر ولا تُنقل أي عملة.",
+    envMainnetHint: "اسم هذه النسخة: Mainnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ الدخول لا يعمل اليوم. لا توجد أي معاملة Pi، وكل الصفقات ورقية.",
+    envTestnetHint: "اسم هذه النسخة: Testnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ الدخول لا يعمل اليوم. لا توجد أي معاملة Pi، ولا تُنقل أي عملة.",
     goTestnet: "نسخة التجربة (Testnet)",
     goMainnet: "نسخة الإنتاج (Mainnet)",
     piSignedIn: (u) => `Pi: ${u}`,
@@ -485,8 +486,8 @@ const I18N = {
     logPiOff: "Pi sign-in works inside Pi Browser only, once the app is registered in the Pi Developer Portal.",
     envMainnet: "Mainnet · no execution",
     envTestnet: "Testnet · no execution",
-    envMainnetHint: "This build is labelled Mainnet only. The app connects to no Pi network, sends no orders and moves no Pi; every trade here is paper.",
-    envTestnetHint: "This build is labelled Testnet only. The app connects to no Pi network, sends no orders and no coins move.",
+    envMainnetHint: "This build is labelled Mainnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; sign-in does not work today. There is no Pi payment, and every trade is paper.",
+    envTestnetHint: "This build is labelled Testnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; sign-in does not work today. There is no Pi payment and no coins move.",
     goTestnet: "Testnet version",
     goMainnet: "Mainnet version",
     piSignedIn: (u) => `Pi: ${u}`,
