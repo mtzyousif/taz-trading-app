@@ -246,7 +246,7 @@
           <span data-i18n="slipLbl">Slippage (%)</span>
           <input id="slipInput" type="text" inputmode="decimal" autocomplete="off" value="0" />
         </label>
-        <p class="muted small" data-i18n="costHint">Deducted from the paper result. Both default to 0 so your current numbers do not change.</p>
+        <p id="costHint" class="muted small"></p>
         <label class="field">
           <span data-i18n="slMultLbl">Stop (× ATR)</span>
           <input id="slMultInput" type="text" inputmode="decimal" autocomplete="off" value="1.5" />
@@ -267,6 +267,7 @@
         <p id="neutralNote" class="warn-note" data-i18n="neutralNote" hidden>Bias is neutral, so the review button is disabled until a direction appears.</p>
         <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
         <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
+        <p class="muted small" data-i18n="blindWindowNote">Known limit: a trade opens inside a candle, and movement inside that candle after the entry is not checked. That gap runs from five minutes on the 5m timeframe to a day on 1D.</p>
       </div>
 
       <div class="card" id="btCard">

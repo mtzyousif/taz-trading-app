@@ -46,6 +46,9 @@
   window.TAZ_REGISTER_VENUE({
     id: "coinbase",
     name: "Coinbase",
+    /* Coinbase Advanced intro tier taker fee (under $1K 30-day volume). */
+    takerFeePct: 1.2,
+    takerFeeSource: "Coinbase Advanced fee tiers, intro tier",
     docs: "https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproductcandles",
     homepage: "https://www.coinbase.com",
     defaultInstrument: "BTC-USD",

@@ -154,6 +154,38 @@ console.log("double close");
   ok("the position ends closed", app.state.positions[0].status === "closed", app.state.positions[0].status);
   ok("P&L is counted once", near(app.state.history[0].pnl, 5, 1e-6), String(app.state.history[0].pnl));
 
+  /* ---------- 3b. the real race: a close that waits on the ticker ---------- */
+  console.log("close race with a slow ticker");
+  {
+    /* The earlier check passed an explicit price, so it never reached the await and
+       would have passed on the old code too. Here the venue ticker takes 300ms. */
+    const NS = "taz.mainnet.paper.v1";
+    global.window.TAZ_VENUES = {
+      okx: {
+        id: "okx",
+        name: "OKX",
+        fetchTicker: () => new Promise((r) => setTimeout(() => r({ last: 101 }), 300))
+      }
+    };
+    app.state.positions = [{
+      id: "race1", venueId: "okx", venueName: "OKX", instId: "BTC-USDT", name: "BTC/USDT",
+      tf: "5m", bar: "5m", side: "long", entry: 100, planEntry: 100, sl: 98, tp1: 104,
+      units: 5, notional: 500, riskAmt: 10, feePct: 0, slipPct: 0,
+      openedAt: Date.now() - 600000, status: "open", mark: 100
+    }];
+    app.state.history = [];
+    const first = app.closePosition("race1");
+    await new Promise((r) => setTimeout(r, 100));
+    const midClose = localStorage.getItem(NS) || "";
+    ok("nothing about the guard is written to storage while the close waits", !midClose.includes("closing"), midClose.slice(0, 120));
+    const second = app.closePosition("race1");
+    await Promise.all([first, second]);
+    ok("a second close during a 300ms ticker logs nothing extra", app.state.history.length === 1, String(app.state.history.length));
+    ok("the trade closed at the ticker price", near(app.state.history[0].exit, 101, 1e-9), String(app.state.history[0].exit));
+    const stored = localStorage.getItem(NS) || "";
+    ok("the stored position carries no closing marker", !stored.includes("closing"), stored.slice(0, 120));
+  }
+
   /* ---------- 4. a trade opened mid-candle (N2) ---------- */
   console.log("mid-candle open");
   const base = Date.UTC(2026, 0, 2, 0, 0, 0);

@@ -1,4 +1,4 @@
 /* Taz Trading — Mainnet build.
-   Registered as a Mainnet app in the Pi Developer Portal.
-   The Pi SDK connects to Mainnet automatically for a Mainnet app. */
+   env only selects the network label and the localStorage namespace. It makes no
+   claim about registration, and this build connects to no Pi network. */
 window.TAZ_PI = { env: "mainnet", sandbox: false };

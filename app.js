@@ -8,9 +8,9 @@
    ============================================================ */
 
 /* Pi environment comes from pi-config.js, which sits next to this file.
-   Two deployments share this code: one for the Testnet app and one for the
-   Mainnet app registered in the Pi Developer Portal. The Pi SDK connects to
-   whichever network the registered app is on, so only the label differs. */
+   Two deployments share this code. The env value only selects the network label
+   and the localStorage namespace; it makes no claim about registration, and
+   nothing here connects to a Pi network. */
 function piCfg() {
   return Object.assign({ env: "mainnet", sandbox: false }, (typeof window !== "undefined" && window.TAZ_PI) || {});
 }
@@ -49,6 +49,7 @@ function loadRiskSettings() {
   set("slipInput", raw.slip);
   set("slMultInput", raw.slMult);
   set("tpMultInput", raw.tpMult);
+  state.riskTouched = { fee: !!raw.feeTouched, slip: !!raw.slipTouched };
 }
 
 function saveRiskSettings() {
@@ -58,6 +59,8 @@ function saveRiskSettings() {
       riskPct: inputNumber($("riskInput"), 1),
       fee: inputNumber($("feeInput"), 0),
       slip: inputNumber($("slipInput"), 0),
+      feeTouched: !!(state.riskTouched && state.riskTouched.fee),
+      slipTouched: !!(state.riskTouched && state.riskTouched.slip),
       slMult: currentSlMult(),
       tpMult: currentTpMult()
     }));
@@ -68,6 +71,28 @@ function saveRiskSettings() {
    this app has always used, so nothing changes until the user edits them. */
 const DEFAULT_SL_MULT = 1.5;
 const DEFAULT_TP_MULT = 2.5;
+/* Slippage is not on any venue's fee table, so it stays a stated estimate rather
+   than a number with a source it does not have. */
+const DEFAULT_SLIP_PCT = 0.05;
+
+/* The fee default comes from the venue the user is on: each adapter carries its
+   own published taker rate. A value the user typed always wins. */
+function applyVenueCostDefaults(v) {
+  if (!v) return;
+  const touched = state.riskTouched || {};
+  if (!touched.fee && $("feeInput") && Number.isFinite(Number(v.takerFeePct))) $("feeInput").value = String(v.takerFeePct);
+  if (!touched.slip && $("slipInput")) $("slipInput").value = String(DEFAULT_SLIP_PCT);
+  updateCostHint(v);
+}
+
+function updateCostHint(v) {
+  const el = $("costHint");
+  if (!el) return;
+  const venue = v || currentVenue();
+  const fee = inputNumber($("feeInput"), 0) || 0;
+  const slip = inputNumber($("slipInput"), 0) || 0;
+  el.textContent = t("costHint", venue ? venue.name : "—", fee, slip);
+}
 
 function readMult(id, fallback) {
   const el = $(id);
@@ -148,10 +173,11 @@ const I18N = {
     btNote: "على الشموع المحمّلة فقط، وليست نتيجة متوقعة.",
     btBreakEven: "نسبة التعادل",
     btSmallSample: "أقل من 30 صفقة: العينة صغيرة ولا يُعتمد عليها.",
-    btSnoop: "عدّلت المضاعفات وأعدت التشغيل على نفس الشموع، فهذا يضبط النتيجة على الماضي. اعتبرها تجربة لا نتيجة.",
+    btSnoop: (n) => `جرّبت ${num(n)} تركيبات مختلفة من المضاعفات على نفس الشموع، وهذا يضبط النتيجة على الماضي. اعتبرها تجربة لا نتيجة.`,
     btCostsOn: (fee, slip) => `مع التكاليف: رسوم ${num(fee)}% وانزلاق ${num(slip)}%.`,
     btCostsOff: "بلا رسوم وبلا انزلاق: كلاهما صفر في لوحة المخاطر.",
     posUnverified: "لم يُتحقق من كامل المدة",
+    blindWindowNote: "حد معروف: الصفقة تُفتح داخل شمعة، والحركة داخل تلك الشمعة بعد الدخول لا تُفحص. المدة من 5 دقائق على إطار 5m إلى يوم على إطار 1D.",
     logBacktest: (n) => `تم تشغيل اختبار سريع: ${num(n)} صفقة مغلقة.`,
     logVenueAutoSwitch: (to) => `فُتح ${num(to)} مؤقتاً بسبب انقطاع المنصة. لن تُحفظ المنصة، وقد تكون أسعاره بعملة مختلفة.`,
     copyCsvBtn: "نسخ CSV",
@@ -203,7 +229,7 @@ const I18N = {
     neutralNote: "الاتجاه محايد، فزر مراجعة الصفقة معطّل حتى يتضح اتجاه.",
     feeLbl: "رسوم التداول (%)",
     slipLbl: "الانزلاق (%)",
-    costHint: "تُخصم من نتيجة الصفقة الورقية. القيمة 0 هي الافتراضي حتى لا تتغير أرقامك الحالية.",
+    costHint: (v, fee, slip) => `رسوم ${num(fee)}% مأخوذة من جدول رسوم ${num(v)} (الشريحة العادية)، وانزلاق ${num(slip)}% تقدير. تُخصم من نتيجة الصفقة الورقية.`,
     riskRangeWarn: "النسبة المسموحة من 0.1% إلى 10%.",
     riskHighWarn: "فوق 2% للصفقة الواحدة مخاطرة عالية.",
     openRiskLbl: "مخاطرة الصفقات المفتوحة",
@@ -235,7 +261,7 @@ const I18N = {
     histMaxDDLbl: "أقصى تراجع",
     disclaimer: "أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.",
     privacyLink: "سياسة الخصوصية",
-    trademark: "يعمل هذا التطبيق على شبكة Pi. إن Pi و Pi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.",
+    trademark: "إن Pi و Pi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.",
     modalTitle: "تأكيد الصفقة الورقية",
     modalDesc: "لا يُرسل أي أمر إلى أي منصة. سيتم تسجيل مركز محاكى في متصفحك لتتابع الخطة.",
     cancelBtn: "إلغاء",
@@ -267,8 +293,8 @@ const I18N = {
     logPiOff: "تسجيل الدخول بـ Pi يعمل داخل متصفح Pi فقط، بعد تسجيل التطبيق في بوابة مطوري Pi.",
     envMainnet: "Mainnet · بلا تنفيذ",
     envTestnet: "Testnet · بلا تنفيذ",
-    envMainnetHint: "نسخة Mainnet: تُشير إلى شبكة Pi الرئيسية. التطبيق لا يرسل أوامر ولا ينقل أي Pi، وكل صفقاته ورقية.",
-    envTestnetHint: "نسخة Testnet: تُشير إلى شبكة Pi التجريبية. لا تُرسل أوامر ولا تُنقل أي عملة.",
+    envMainnetHint: "اسم هذه النسخة فقط: Mainnet. التطبيق لا يتصل بأي شبكة Pi ولا يرسل أوامر ولا ينقل أي Pi، وكل صفقاته ورقية.",
+    envTestnetHint: "اسم هذه النسخة فقط: Testnet. التطبيق لا يتصل بأي شبكة Pi، ولا تُرسل أوامر ولا تُنقل أي عملة.",
     goTestnet: "نسخة التجربة (Testnet)",
     goMainnet: "نسخة الإنتاج (Mainnet)",
     piSignedIn: (u) => `Pi: ${u}`,
@@ -339,10 +365,11 @@ const I18N = {
     btNote: "On the loaded candles only. Not a forecast.",
     btBreakEven: "Break-even win rate",
     btSmallSample: "Fewer than 30 trades: the sample is too small to rely on.",
-    btSnoop: "You changed the multipliers and re-ran on the same candles, which fits the result to the past. Treat it as an experiment, not a result.",
+    btSnoop: (n) => `You have tried ${num(n)} different multiplier combinations on the same candles, which fits the result to the past. Treat it as an experiment, not a result.`,
     btCostsOn: (fee, slip) => `With costs: ${num(fee)}% fee and ${num(slip)}% slippage.`,
     btCostsOff: "No fees and no slippage: both are zero in the risk panel.",
     posUnverified: "Not fully checked",
+    blindWindowNote: "Known limit: a trade opens inside a candle, and movement inside that candle after the entry is not checked. That gap runs from five minutes on the 5m timeframe to a day on 1D.",
     logBacktest: (n) => `Ran a quick backtest: ${num(n)} closed trades.`,
     logVenueAutoSwitch: (to) => `Opened ${num(to)} temporarily because the venue failed. The venue is not saved, and its prices may be in a different currency.`,
     copyCsvBtn: "Copy CSV",
@@ -394,7 +421,7 @@ const I18N = {
     neutralNote: "Bias is neutral, so the review button is disabled until a direction appears.",
     feeLbl: "Trading fee (%)",
     slipLbl: "Slippage (%)",
-    costHint: "Deducted from the paper result. Both default to 0 so your current numbers do not change.",
+    costHint: (v, fee, slip) => `${num(fee)}% fee taken from the published ${num(v)} fee table (standard tier), and ${num(slip)}% slippage as an estimate. Both are deducted from the paper result.`,
     riskRangeWarn: "Allowed range is 0.1% to 10%.",
     riskHighWarn: "Above 2% per trade is high risk.",
     openRiskLbl: "Open positions risk",
@@ -426,7 +453,7 @@ const I18N = {
     histMaxDDLbl: "Max drawdown",
     disclaimer: "Educational tool. Market data comes from the public market API of the venue selected in the header (OKX, Kraken or Coinbase), unauthenticated. No orders are placed, no exchange keys are stored. Nothing here is financial advice.",
     privacyLink: "Privacy policy",
-    trademark: "This app works on the Pi Network. Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.",
+    trademark: "Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.",
     modalTitle: "Confirm paper trade",
     modalDesc: "Nothing is sent to an exchange. This records a simulated position in your browser so you can track the plan.",
     cancelBtn: "Cancel",
@@ -458,8 +485,8 @@ const I18N = {
     logPiOff: "Pi sign-in works inside Pi Browser only, once the app is registered in the Pi Developer Portal.",
     envMainnet: "Mainnet · no execution",
     envTestnet: "Testnet · no execution",
-    envMainnetHint: "Mainnet build: points at the Pi Mainnet network. It sends no orders and moves no Pi; every trade here is paper.",
-    envTestnetHint: "Testnet build: points at the Pi Testnet network. No orders are sent and no coins move.",
+    envMainnetHint: "This build is labelled Mainnet only. The app connects to no Pi network, sends no orders and moves no Pi; every trade here is paper.",
+    envTestnetHint: "This build is labelled Testnet only. The app connects to no Pi network, sends no orders and no coins move.",
     goTestnet: "Testnet version",
     goMainnet: "Mainnet version",
     piSignedIn: (u) => `Pi: ${u}`,
@@ -1878,9 +1905,14 @@ async function closePosition(id, opts) {
   /* N1: two taps on Close (or a tap racing the automatic stop check) both passed
      this test because the status only changed after the ticker await, so the
      trade was logged twice. The guard is taken before any await and released in
-     a finally block if the close did not happen. */
-  if (!pos || pos.status !== "open" || pos.closing) return;
-  pos.closing = true;
+     a finally block if the close did not happen.
+     Round three: the guard lives in this Set, never on the position. A flag on
+     the position was written to localStorage by refreshMarks while the ticker
+     await was in flight, so a reload in that window brought the position back
+     with the flag set and it was ignored by the button and by the stop check
+     for ever. */
+  if (!pos || pos.status !== "open" || closingIds.has(id)) return;
+  closingIds.add(id);
   setCloseBusy(id, true);
   try {
   const o = opts || {};
@@ -1937,10 +1969,14 @@ async function closePosition(id, opts) {
   addLog("logClosed", pos.name, num(`${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`), reasonKey);
   if (stale) addLog("logCloseStale", pos.name);
   } finally {
-    if (pos.status !== "closed") pos.closing = false;
+    closingIds.delete(id);
     setCloseBusy(id, false);
   }
 }
+
+/* Ids of the positions whose close is in flight. Memory only, by design: nothing
+   here is ever written to storage, so a reload can never strand a position. */
+const closingIds = new Set();
 
 /* Disables the Close button of the position being closed, so a second tap has
    nothing to hit even before the guard above rejects it. */
@@ -2337,6 +2373,7 @@ async function loadVenue(venueId, opts) {
   });
   assetSel.value = state.instId;
 
+  applyVenueCostDefaults(v);
   if ($("venueSelect")) $("venueSelect").value = venueId;
   if ($("dataBadge")) $("dataBadge").textContent = t("venuePublic", venueName());
   if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
@@ -2527,6 +2564,7 @@ function applyLanguage() {
   renderLog();
   renderPositions();
   renderBacktest();
+  updateCostHint();
   updatePiButton();
 }
 
@@ -2622,7 +2660,7 @@ function renderBacktest() {
   if (res.from && res.to) kv(t("btWindow"), `${timeStr(res.from)} — ${timeStr(res.to)}`);
   let html = rows.join("");
   html += `<p class="muted small">${esc(res.fee > 0 || res.slip > 0 ? t("btCostsOn", res.fee, res.slip) : t("btCostsOff"))}</p>`;
-  if (res.tweaked) html += `<p class="warn-note">${esc(t("btSnoop"))}</p>`;
+  if (res.tweaked) html += `<p class="warn-note">${esc(t("btSnoop", res.tried || 2))}</p>`;
   if (st.n < 30) html += `<p class="warn-note">${esc(t("btSmallSample"))}</p>`;
   if (res.open) html += `<p class="muted small">${esc(t("btOpenNote"))}</p>`;
   html += `<p class="muted small">${esc(t("btNote"))}</p>`;
@@ -2637,11 +2675,16 @@ function runBacktestFromUi() {
   }
   const sl = currentSlMult();
   const tp = currentTpMult();
-  const prev = state.backtest;
   state.backtest = runBacktest(candles, state.bar, sl, tp, readCostInputs());
   /* N3: re-running after editing the multipliers on the same candles fits the
-     result to the past. Say so instead of presenting the new number as better. */
-  state.backtest.tweaked = !!prev && (prev.slMult !== sl || prev.tpMult !== tp);
+     result to the past. Round three: count the distinct combinations tried on
+     this exact candle series, so re-running the same numbers does not clear the
+     warning, and the panel can say how many were tried. */
+  const key = [state.venueId, state.instId, state.bar, candles.length, candles[0] && candles[0].t].join("|");
+  if (!state.btCombos || state.btCombos.key !== key) state.btCombos = { key, seen: new Set() };
+  state.btCombos.seen.add(sl + "|" + tp);
+  state.backtest.tried = state.btCombos.seen.size;
+  state.backtest.tweaked = state.btCombos.seen.size > 1;
   renderBacktest();
   addLog("logBacktest", state.backtest.trades.length);
 }
@@ -2761,7 +2804,15 @@ function wireEvents() {
   });
   $("capitalInput").addEventListener("input", updateRisk);
   $("riskInput").addEventListener("input", updateRisk);
-  ["feeInput", "slipInput"].forEach((id) => { if ($(id)) $(id).addEventListener("input", saveRiskSettings); });
+  ["feeInput", "slipInput"].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("input", () => {
+      state.riskTouched = Object.assign({ fee: false, slip: false }, state.riskTouched, { [id === "feeInput" ? "fee" : "slip"]: true });
+      updateCostHint();
+      saveRiskSettings();
+    });
+  });
   loadRiskSettings();
   updateRisk();
   $("piBtn").addEventListener("click", piSignIn);

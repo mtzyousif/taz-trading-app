@@ -49,6 +49,9 @@
   window.TAZ_REGISTER_VENUE({
     id: "kraken",
     name: "Kraken",
+    /* Kraken Pro spot Tier 1 taker fee, from the published fee schedule. */
+    takerFeePct: 0.8,
+    takerFeeSource: "Kraken Pro spot fee schedule, Tier 1",
     docs: "https://docs.kraken.com/api/docs/rest-api/get-ohlc-data",
     homepage: "https://www.kraken.com",
     defaultInstrument: "XXBTZUSD",
