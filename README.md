@@ -4,9 +4,15 @@ Live crypto charting, transparent signal scoring and position-size risk planning
 Paper trading only: the app places no orders, stores no exchange keys and talks to
 no exchange account. Everything runs in the browser from public market data.
 
-- Mainnet build: https://mtzyousif.github.io/taz-trading-app/
-- Testnet build: https://mtzyousif.github.io/taz-trading-app/testnet/ (identical code, separate saved data)
+- Live app: https://mtzyousif.github.io/ (served from the mtzyousif.github.io repo, which holds a copy of this build)
+- Testnet build: https://mtzyousif.github.io/testnet/ (identical code, separate saved data)
+- Mirror of this build: https://mtzyousif.github.io/taz-trading-app/
 - Privacy policy: `privacy.html`, Arabic first, English below.
+
+**This repository is the source of truth. The mtzyousif.github.io repository serves the
+deployed copy at the root**, because the Pi Developer Portal accepts only a root domain
+as an app URL and rejects a path. After any change lands here, copy the build into that
+repository as its README describes.
 
 ## Running it
 
