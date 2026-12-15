@@ -3,20 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Taz Trading (Testnet) — Live Crypto Charting & Risk Assistant</title>
-  <meta name="description" content="Taz Trading: live OKX market data, technical indicators, transparent setup scoring and position-size risk planning. Paper trading only." />
+  <title>Taz Trading — Live Crypto Charting & Risk Assistant</title>
+  <meta name="description" content="Taz Trading: live market data from OKX, Kraken or Coinbase, technical indicators, transparent setup scoring and position-size risk planning. Paper trading only." />
   <meta name="theme-color" content="#0a0e17" />
   <meta name="color-scheme" content="dark" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Taz Trading — live crypto charting, transparent scoring, paper trading" />
+  <meta property="og:title" content="Taz Trading — Live Crypto Charting &amp; Risk Assistant" />
   <meta property="og:description" content="Live market data from OKX, Kraken or Coinbase, technical indicators, a scoring table that shows every factor, position-size risk planning and a paper-trade history. No accounts, no keys, no orders." />
-  <meta property="og:url" content="https://mtzyousif.github.io/taz-trading-app/testnet/" />
-  <meta name="twitter:card" content="summary" />
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <meta property="og:url" content="https://mtzyousif.github.io/taz-trading-app/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
+  <meta property="og:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
+  <link rel="canonical" href="https://mtzyousif.github.io/testnet/" />
+  <link rel="icon" href="favicon.svg?v=r4-1" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png?v=r4-1" sizes="32x32" type="image/png" />
+  <link rel="icon" href="favicon-16.png?v=r4-1" sizes="16x16" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=r4-1" />
+  <link rel="stylesheet" href="styles.css?v=r4-1" />
   <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
 </head>
 <body>
@@ -27,18 +30,18 @@
       <img class="brand-mark" src="header-mark.svg" alt="" width="24" height="24" aria-hidden="true" />
       <span>Taz Trading</span>
       <span class="badge" id="dataBadge">Public market data</span>
-      <span class="badge warn" data-i18n="paperBadge">Paper only</span>
+      <span class="badge warn" data-i18n="paperBadge">تداول ورقي</span>
       <span class="badge env" id="envBadge">Mainnet · no execution</span>
     </div>
 
     <div class="controls">
-      <label class="sr-only" for="venueSelect" data-i18n="venueLbl">Venue</label>
+      <label class="sr-only" for="venueSelect" data-i18n="venueLbl">المنصة</label>
       <select id="venueSelect" aria-label="Venue"></select>
 
-      <label class="sr-only" for="assetSelect" data-i18n="assetLbl">Asset</label>
+      <label class="sr-only" for="assetSelect" data-i18n="assetLbl">الأصل</label>
       <select id="assetSelect" aria-label="Asset"></select>
 
-      <label class="sr-only" for="timeframeSelect" data-i18n="tfLbl">Timeframe</label>
+      <label class="sr-only" for="timeframeSelect" data-i18n="tfLbl">الإطار الزمني</label>
       <select id="timeframeSelect" aria-label="Timeframe">
         <option value="1m">1m</option>
         <option value="5m" selected>5m</option>
@@ -48,9 +51,9 @@
         <option value="1D">1D</option>
       </select>
 
-      <button id="refreshBtn" class="btn-primary" type="button" data-i18n="refreshBtn">Refresh</button>
+      <button id="refreshBtn" class="btn-primary" type="button" data-i18n="refreshBtn">تحديث</button>
       <button id="langBtn" class="btn-lang" type="button">English</button>
-      <button id="piBtn" class="btn-pi btn-soon" type="button" aria-disabled="true" data-i18n="piBtn">Pi sign-in (soon)</button>
+      <button id="piBtn" class="btn-pi btn-soon" type="button" aria-disabled="true" data-i18n="piBtn">تسجيل الدخول بـ Pi</button>
     </div>
   </header>
 
@@ -59,7 +62,7 @@
   </noscript>
 
   <div id="statusBar" class="statusbar" role="status" aria-live="polite">
-    <span id="statusText" data-i18n="statusLoading">Loading live market data…</span>
+    <span id="statusText" data-i18n="statusLoading">جارٍ تحميل بيانات السوق الحقيقية…</span>
   </div>
 
   <main id="main" class="grid">
@@ -78,7 +81,7 @@
           <button class="ind-chip active" type="button" data-ind="ema" aria-pressed="true">EMA 20/50</button>
           <button class="ind-chip active" type="button" data-ind="vwap" aria-pressed="true">VWAP</button>
           <button class="ind-chip active" type="button" data-ind="bb" aria-pressed="true">Bollinger</button>
-          <button class="ind-chip active" type="button" data-ind="levels" aria-pressed="true" data-i18n="chipLevels">Levels</button>
+          <button class="ind-chip active" type="button" data-ind="levels" aria-pressed="true" data-i18n="chipLevels">المستويات</button>
         </div>
 
         <div class="chart-wrap">
@@ -92,21 +95,21 @@
           <p id="chartSummary" class="sr-only"></p>
           <div id="chartMsg" class="chart-msg" hidden>
             <span id="chartMsgText"></span>
-            <button id="chartRetryBtn" class="btn-ghost retry" type="button" data-i18n="retryBtn">Retry</button>
+            <button id="chartRetryBtn" class="btn-ghost retry" type="button" data-i18n="retryBtn">إعادة المحاولة</button>
           </div>
         </div>
 
-        <p class="levels-title muted small" data-i18n="levelsTitle">Educational scenario on the current data (entry = last price), not a recommendation.</p>
+        <p class="levels-title muted small" data-i18n="levelsTitle">سيناريو تعليمي على البيانات الحالية (الدخول = آخر سعر)، وليس توصية.</p>
         <div class="levels">
-          <div class="metric"><span class="muted" data-i18n="entryLbl">Entry</span><strong id="entryVal" class="num">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="slLbl">Stop loss</span><strong id="slVal" class="num neg">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="tp1Lbl">Target (TP1)</span><strong id="tp1Val" class="num pos">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="rrLbl">Risk / reward</span><strong id="rrVal" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="entryLbl">دخول السيناريو</span><strong id="entryVal" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="slLbl">وقف السيناريو</span><strong id="slVal" class="num neg">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="tp1Lbl">هدف السيناريو</span><strong id="tp1Val" class="num pos">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="rrLbl">المخاطرة / العائد</span><strong id="rrVal" class="num">—</strong></div>
         </div>
         <p id="multNote" class="muted small mult-note"></p>
-        <p id="spotShortNote" class="warn-note" data-i18n="spotShortNote" hidden>A short setup on a spot pair cannot be executed without margin or derivatives. Paper only.</p>
+        <p id="spotShortNote" class="warn-note" data-i18n="spotShortNote" hidden>سيناريو بيع على زوج Spot: لا يمكن تنفيذه فعلياً بدون هامش أو عقود مشتقة. ورقي فقط.</p>
 
-        <p class="muted small" data-i18n="chartHint">Pinch or use + / − to zoom the time axis, drag to pan, double-tap to reset.</p>
+        <p class="muted small" data-i18n="chartHint">قرّب بإصبعين أو استخدم + و − لتكبير محور الوقت، اسحب للتنقل، واضغط مرتين للعودة.</p>
         <div class="readouts">
           <div class="readout"><span class="muted">RSI(14)</span><strong id="rsiReadout" class="num">—</strong></div>
           <div class="readout"><span class="muted">MACD</span><strong id="macdReadout" class="num">—</strong></div>
@@ -126,35 +129,35 @@
           <table class="scan-table" id="scanTable">
             <thead>
               <tr>
-                <th data-i18n="colAsset">Asset</th>
-                <th data-i18n="colTf">TF</th>
-                <th data-i18n="colBias">Bias</th>
-                <th data-i18n="colScore">Score</th>
-                <th data-i18n="colEntry">Entry</th>
-                <th data-i18n="colSl">SL</th>
-                <th data-i18n="colTp">TP1</th>
+                <th data-i18n="colAsset">الأصل</th>
+                <th data-i18n="colTf">الإطار</th>
+                <th data-i18n="colBias">الاتجاه</th>
+                <th data-i18n="colScore">التوافق</th>
+                <th data-i18n="colEntry">الدخول</th>
+                <th data-i18n="colSl">الوقف</th>
+                <th data-i18n="colTp">الهدف</th>
               </tr>
             </thead>
             <tbody id="scannerBody">
-              <tr><td colspan="7" class="muted" data-i18n="scannerLoading">Scanning the markets on 5m and 1h…</td></tr>
+              <tr><td colspan="7" class="muted" data-i18n="scannerLoading">جارٍ فحص الأسواق على إطاري 5m و 1h…</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title"><h2 data-i18n="logTitle">Activity log</h2>
-          <button id="clearLogBtn" class="btn-ghost" type="button" data-i18n="clearBtn">Clear log</button>
+        <div class="card-title"><h2 data-i18n="logTitle">سجل النشاط</h2>
+          <button id="clearLogBtn" class="btn-ghost" type="button" data-i18n="clearBtn">مسح النشاط</button>
         </div>
         <div id="positionsWrap" class="table-wrap" hidden>
           <table class="scan-table">
             <thead>
               <tr>
-                <th data-i18n="colAsset">Asset</th>
-                <th data-i18n="colSide">Side</th>
-                <th data-i18n="colEntry">Entry</th>
-                <th data-i18n="colNow">Now</th>
-                <th data-i18n="colPnl">P&amp;L</th>
+                <th data-i18n="colAsset">الأصل</th>
+                <th data-i18n="colSide">النوع</th>
+                <th data-i18n="colEntry">الدخول</th>
+                <th data-i18n="colNow">السعر الحالي</th>
+                <th data-i18n="colPnl">الربح/الخسارة</th>
                 <th></th>
               </tr>
             </thead>
@@ -162,140 +165,142 @@
           </table>
         </div>
         <div id="logBox" class="log-box">
-          <div class="muted" data-i18n="logEmpty">No paper trades yet.</div>
+          <div class="muted" data-i18n="logEmpty">لا يوجد نشاط بعد.</div>
         </div>
       </div>
 
       <div class="card" id="historyCard">
         <div class="card-title">
-          <h2 data-i18n="histTitle">Paper trade history</h2>
+          <h2 data-i18n="histTitle">سجل الصفقات الورقية</h2>
           <div class="row-actions">
-            <button id="exportHistBtn" class="btn-ghost" type="button" data-i18n="exportBtn">Export CSV</button>
-            <button id="copyCsvBtn" class="btn-ghost" type="button" data-i18n="copyCsvBtn">Copy CSV</button>
-            <button id="clearHistBtn" class="btn-ghost" type="button" data-i18n="clearHistBtn">Clear history</button>
+            <button id="exportHistBtn" class="btn-ghost" type="button" data-i18n="exportBtn">تصدير CSV</button>
+            <button id="copyCsvBtn" class="btn-ghost" type="button" data-i18n="copyCsvBtn">نسخ CSV</button>
+            <button id="clearHistBtn" class="btn-ghost" type="button" data-i18n="clearHistBtn">مسح السجل</button>
           </div>
         </div>
         <div class="hist-summary">
-          <div class="metric"><span class="muted" data-i18n="histClosedLbl">Closed trades</span><strong id="histCount" class="num">0</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histWinLbl">Win rate</span><strong id="histWin" class="num">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histPnlLbl">Net P&amp;L</span><strong id="histPnl" class="num">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histAvgRLbl">Average R</span><strong id="histAvgR" class="num">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histMaxDDLbl">Max drawdown</span><strong id="histMaxDD" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histClosedLbl">صفقات مغلقة</span><strong id="histCount" class="num">0</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histWinLbl">نسبة الربح</span><strong id="histWin" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histPnlLbl">صافي الربح/الخسارة</span><strong id="histPnl" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histAvgRLbl">متوسط R</span><strong id="histAvgR" class="num">—</strong></div>
+          <div class="metric"><span class="muted" data-i18n="histMaxDDLbl">أقصى تراجع</span><strong id="histMaxDD" class="num">—</strong></div>
         </div>
         <svg id="histCurve" class="hist-curve" hidden role="img" aria-label="Cumulative paper P&amp;L"></svg>
         <div class="table-wrap" id="histWrap" hidden>
           <table class="scan-table" id="histTable">
             <thead>
               <tr>
-                <th data-i18n="colClosedAt">Closed</th>
-                <th data-i18n="colAsset">Asset</th>
-                <th data-i18n="colSide">Side</th>
-                <th data-i18n="colEntry">Entry</th>
-                <th data-i18n="colExit">Exit</th>
-                <th data-i18n="colPnl">P&amp;L</th>
+                <th data-i18n="colClosedAt">الإغلاق</th>
+                <th data-i18n="colAsset">الأصل</th>
+                <th data-i18n="colSide">النوع</th>
+                <th data-i18n="colEntry">الدخول</th>
+                <th data-i18n="colExit">الخروج</th>
+                <th data-i18n="colPnl">الربح/الخسارة</th>
               </tr>
             </thead>
             <tbody id="histBody"></tbody>
           </table>
         </div>
         <textarea id="csvBox" class="csv-box" hidden readonly spellcheck="false" aria-label="CSV export"></textarea>
-        <p id="histEmpty" class="muted small hist-empty" data-i18n="histEmpty">No closed paper trades yet. Open one from the risk panel, then close it to record the result here.</p>
-        <p class="muted small" data-i18n="histNote">Saved in this browser only. Export CSV keeps a copy outside the browser.</p>
+        <p id="histEmpty" class="muted small hist-empty" data-i18n="histEmpty">لا توجد صفقات مغلقة بعد. افتح صفقة من لوحة المخاطر ثم أغلقها ليظهر ناتجها هنا.</p>
+        <p class="muted small" data-i18n="histNote">محفوظ في هذا المتصفح فقط. تصدير CSV يحتفظ بنسخة خارج المتصفح.</p>
       </div>
     </section>
 
     <!-- Side column -->
     <aside class="col-side">
       <div class="card">
-        <div class="card-title"><h2 data-i18n="tickerTitle">Market snapshot</h2></div>
-        <div class="kv"><span class="muted" data-i18n="lastLbl">Last</span><strong id="tickerLast" class="num">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="chgLbl">24h change</span><strong id="tickerChg" class="num">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="highLbl">24h high</span><strong id="tickerHigh" class="num">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="lowLbl">24h low</span><strong id="tickerLow" class="num">—</strong></div>
+        <div class="card-title"><h2 data-i18n="tickerTitle">لمحة عن السوق</h2></div>
+        <div class="kv"><span class="muted" data-i18n="lastLbl">آخر سعر</span><strong id="tickerLast" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="chgLbl">تغير 24 ساعة</span><strong id="tickerChg" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="highLbl">أعلى 24 ساعة</span><strong id="tickerHigh" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="lowLbl">أدنى 24 ساعة</span><strong id="tickerLow" class="num">—</strong></div>
         <div class="kv"><span class="muted" id="volLblEl">24h volume</span><strong id="tickerVol" class="num">—</strong></div>
       </div>
 
       <div class="card">
-        <div class="card-title"><h2 data-i18n="scoreTitle">Why this bias</h2></div>
-        <p class="muted small" data-i18n="scoreHint">Each factor is measured from the live candles on the selected timeframe. The score is a count of aligned factors, not a prediction or an accuracy claim.</p>
-        <p id="emaShortNote" class="warn-note" data-i18n="emaShortNote" hidden>Fewer than 100 candles, so EMA50 is an estimate on this timeframe.</p>
+        <div class="card-title"><h2 data-i18n="scoreTitle">لماذا هذا الاتجاه</h2></div>
+        <p class="muted small" data-i18n="scoreHint">كل عامل محسوب من الشموع الحقيقية على الإطار المختار. الدرجة وزن مرجّح للعوامل المتوافقة (3 للاتجاه، 2 لماكد وRSI، 1 لـVWAP وBollinger)، وليست عدداً بسيطاً ولا توقعاً أو نسبة دقة. العوامل مترابطة، فاقرأها كميل لا كاحتمال.</p>
+        <p id="emaShortNote" class="warn-note" data-i18n="emaShortNote" hidden>تاريخ الشموع أقل من 100 شمعة، لذلك EMA50 تقديري على هذا الإطار.</p>
         <ul id="scoreList" class="score-list"></ul>
         <div class="score-total">
-          <span class="muted" data-i18n="scoreTotalLbl">Alignment</span>
+          <span class="muted" data-i18n="scoreTotalLbl">التوافق</span>
           <strong id="scoreTotal">—</strong>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title"><h2 data-i18n="riskTitle">Risk &amp; position size</h2></div>
+        <div class="card-title"><h2 data-i18n="riskTitle">إدارة المخاطر وحجم المركز</h2></div>
         <label class="field">
-          <span data-i18n="capLbl">Account capital (USDT)</span>
+          <span data-i18n="capLbl">رأس المال (USDT)</span>
           <input id="capitalInput" type="text" inputmode="decimal" autocomplete="off" value="1000" />
         </label>
         <label class="field">
-          <span data-i18n="riskPctLbl">Risk per trade (%)</span>
+          <span data-i18n="riskPctLbl">نسبة المخاطرة للصفقة (%)</span>
           <input id="riskInput" type="text" inputmode="decimal" autocomplete="off" value="1" />
         </label>
-        <p id="riskRangeWarn" class="warn-note" data-i18n="riskRangeWarn" hidden>Allowed range is 0.1% to 10%.</p>
-        <p id="riskHighWarn" class="warn-note" data-i18n="riskHighWarn" hidden>Above 2% per trade is high risk.</p>
+        <p id="riskRangeWarn" class="warn-note" data-i18n="riskRangeWarn" hidden>النسبة المسموحة من 0.1% إلى 10%.</p>
+        <p id="riskHighWarn" class="warn-note" data-i18n="riskHighWarn" hidden>فوق 2% للصفقة الواحدة مخاطرة عالية.</p>
         <label class="field">
-          <span data-i18n="feeLbl">Trading fee (%)</span>
+          <span data-i18n="feeLbl">رسوم التداول (%)</span>
           <input id="feeInput" type="text" inputmode="decimal" autocomplete="off" value="0" />
         </label>
         <label class="field">
-          <span data-i18n="slipLbl">Slippage (%)</span>
+          <span data-i18n="slipLbl">الانزلاق (%)</span>
           <input id="slipInput" type="text" inputmode="decimal" autocomplete="off" value="0" />
         </label>
         <p id="costHint" class="muted small"></p>
+        <p id="costWarn" class="warn-note" hidden></p>
         <label class="field">
-          <span data-i18n="slMultLbl">Stop (× ATR)</span>
+          <span data-i18n="slMultLbl">وقف (× ATR)</span>
           <input id="slMultInput" type="text" inputmode="decimal" autocomplete="off" value="1.5" />
         </label>
         <label class="field">
-          <span data-i18n="tpMultLbl">Target (× ATR)</span>
+          <span data-i18n="tpMultLbl">هدف (× ATR)</span>
           <input id="tpMultInput" type="text" inputmode="decimal" autocomplete="off" value="2.5" />
         </label>
-        <p class="muted small" data-i18n="multHint">Default 1.5 for the stop and 2.5 for the target. An open position keeps the multipliers it was opened with.</p>
-        <div class="kv"><span class="muted" data-i18n="riskAmtLbl">Risk amount</span><strong id="riskAmtVal" class="num">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="posSizeLbl">Position notional</span><strong id="posSizeVal" class="num">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="unitsLbl">Units</span><strong id="unitsVal" class="num">—</strong></div>
-        <div class="kv"><span class="muted" data-i18n="levLbl">Notional ÷ capital</span><strong id="levVal" class="num">—</strong></div>
-        <p id="levWarn" class="warn-note" data-i18n="levWarn" hidden>Notional exceeds your capital: this plan assumes leverage.</p>
-        <div class="kv"><span class="muted" data-i18n="openRiskLbl">Open positions risk</span><strong id="openRiskVal" class="num">—</strong></div>
-        <p id="riskCapWarn" class="warn-note" data-i18n="riskCapWarn" hidden>Total open risk is above 6% of capital.</p>
-        <p class="muted small" data-i18n="moneyNote">Amounts are in US dollars.</p>
-        <p id="neutralNote" class="warn-note" data-i18n="neutralNote" hidden>Bias is neutral, so the review button is disabled until a direction appears.</p>
-        <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">Review paper trade</button>
-        <p class="muted small" data-i18n="execNote">Paper trade only: nothing is sent to any exchange and no keys are stored.</p>
-        <p class="muted small" data-i18n="blindWindowNote">Known limit: a trade opens inside a candle, and movement inside that candle after the entry is not checked. That gap runs from five minutes on the 5m timeframe to a day on 1D.</p>
+        <p class="muted small" data-i18n="multHint">الافتراضي 1.5 للوقف و2.5 للهدف. الصفقة المفتوحة تحتفظ بالمضاعفات التي فُتحت بها.</p>
+        <div class="kv"><span class="muted" data-i18n="riskAmtLbl">مبلغ المخاطرة</span><strong id="riskAmtVal" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="posSizeLbl">قيمة المركز</span><strong id="posSizeVal" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="unitsLbl">عدد الوحدات</span><strong id="unitsVal" class="num">—</strong></div>
+        <div class="kv"><span class="muted" data-i18n="levLbl">المركز ÷ رأس المال</span><strong id="levVal" class="num">—</strong></div>
+        <p id="levWarn" class="warn-note" data-i18n="levWarn" hidden>قيمة المركز أكبر من رأس المال: هذه الخطة تفترض رافعة مالية.</p>
+        <div class="kv"><span class="muted" data-i18n="openRiskLbl">مخاطرة الصفقات المفتوحة</span><strong id="openRiskVal" class="num">—</strong></div>
+        <p id="riskCapWarn" class="warn-note" data-i18n="riskCapWarn" hidden>مجموع مخاطرة الصفقات المفتوحة يتجاوز 6% من رأس المال.</p>
+        <p class="muted small" data-i18n="moneyNote">المبالغ بالدولار الأمريكي. أزواج OKX مقتبسة بـUSDT، وKraken وCoinbase بالدولار، فلا تُجمع نتائج منصتين في رقم واحد.</p>
+        <p id="neutralNote" class="warn-note" data-i18n="neutralNote" hidden>الاتجاه محايد، فزر مراجعة الصفقة معطّل حتى يتضح اتجاه.</p>
+        <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">مراجعة صفقة ورقية</button>
+        <p class="muted small" data-i18n="execNote">تداول ورقي فقط: لا يُرسل أي أمر لأي منصة ولا تُخزَّن أي مفاتيح.</p>
+        <p class="muted small" data-i18n="blindWindowNote">حد معروف: الصفقة تُفتح داخل شمعة، والحركة داخل تلك الشمعة بعد الدخول لا تُفحص. المدة من 5 دقائق على إطار 5m إلى يوم على إطار 1D.</p>
       </div>
 
       <div class="card" id="btCard">
-        <div class="card-title"><h2 data-i18n="btTitle">Quick backtest</h2></div>
-        <p class="muted small" data-i18n="btHint">Runs the same signal logic over the candles loaded right now. Every figure is shown with the number of trades behind it.</p>
-        <button id="btRunBtn" class="btn-ghost" type="button" data-i18n="btRun">Run the test</button>
+        <div class="card-title"><h2 data-i18n="btTitle">اختبار سريع</h2></div>
+        <p class="muted small" data-i18n="btHint">يشغّل نفس منطق الإشارة على الشموع المحمّلة الآن. كل رقم مقرون بعدد الصفقات التي أنتجته.</p>
+        <button id="btRunBtn" class="btn-ghost" type="button" data-i18n="btRun">تشغيل الاختبار</button>
         <div id="btOut" class="bt-out"></div>
       </div>
     </aside>
   </main>
 
   <footer class="footer">
-    <p class="muted small" dir="auto" data-i18n="disclaimer">Educational tool. Market data comes from the public market API of the venue selected in the header (OKX, Kraken or Coinbase), unauthenticated. No orders are placed, no exchange keys are stored. Nothing here is financial advice.</p>
-    <p class="muted small" dir="auto" data-i18n="trademark">This app works on the Pi Network. Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.</p>
+    <p class="muted small" dir="auto" data-i18n="disclaimer">أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.</p>
+    <p class="muted small" dir="auto" data-i18n="trademark">إن Pi و Pi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.</p>
     <p class="muted small" dir="auto">
-      <a data-i18n='privacyLink' href='privacy.html'>Privacy policy</a> ·
+      <a data-i18n='privacyLink' href='privacy.html'>سياسة الخصوصية</a> ·
       <a id="envSwitch" href="../">Mainnet version</a>
     </p>
+    <p class="muted small"><span id="appVersion" dir="ltr"></span></p>
   </footer>
 
   <!-- Confirm modal: the app's own dialog, because a WebView can block window.confirm -->
   <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
     <div class="modal-card">
-      <h2 id="confirmTitle" data-i18n="confirmTitle">Confirm</h2>
+      <h2 id="confirmTitle" data-i18n="confirmTitle">تأكيد</h2>
       <p id="confirmText" class="muted"></p>
       <div class="modal-actions">
-        <button id="confirmCancelBtn" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
-        <button id="confirmOkBtn" class="btn-exec" type="button" data-i18n="confirmOkBtn">Yes, continue</button>
+        <button id="confirmCancelBtn" class="btn-ghost" type="button" data-i18n="cancelBtn">إلغاء</button>
+        <button id="confirmOkBtn" class="btn-exec" type="button" data-i18n="confirmOkBtn">نعم، متابعة</button>
       </div>
     </div>
   </div>
@@ -303,21 +308,21 @@
   <!-- Approval modal -->
   <div id="approvalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
     <div class="modal-card">
-      <h2 id="modalTitle" data-i18n="modalTitle">Confirm paper trade</h2>
-      <p class="muted" data-i18n="modalDesc">Nothing is sent to an exchange. This records a simulated position in your browser so you can track the plan.</p>
+      <h2 id="modalTitle" data-i18n="modalTitle">تأكيد الصفقة الورقية</h2>
+      <p class="muted" data-i18n="modalDesc">لا يُرسل أي أمر إلى أي منصة. سيتم تسجيل مركز محاكى في متصفحك لتتابع الخطة.</p>
       <div id="modalSummary" class="modal-summary"></div>
       <div class="modal-actions">
-        <button id="cancelModalBtn" class="btn-ghost" type="button" data-i18n="cancelBtn">Cancel</button>
-        <button id="confirmExecBtn" class="btn-exec" type="button" data-i18n="confirmBtn">Approve paper trade</button>
+        <button id="cancelModalBtn" class="btn-ghost" type="button" data-i18n="cancelBtn">إلغاء</button>
+        <button id="confirmExecBtn" class="btn-exec" type="button" data-i18n="confirmBtn">تأكيد الصفقة الورقية</button>
       </div>
     </div>
   </div>
 
-  <script src="pi-config.js"></script>
-  <script src="venues/registry.js"></script>
-  <script src="venues/okx.js"></script>
-  <script src="venues/kraken.js"></script>
-  <script src="venues/coinbase.js"></script>
-  <script src="app.js"></script>
+  <script src="pi-config.js?v=r4-1" defer></script>
+  <script src="venues/registry.js?v=r4-1" defer></script>
+  <script src="venues/okx.js?v=r4-1" defer></script>
+  <script src="venues/kraken.js?v=r4-1" defer></script>
+  <script src="venues/coinbase.js?v=r4-1" defer></script>
+  <script src="app.js?v=r4-1" defer></script>
 </body>
 </html>

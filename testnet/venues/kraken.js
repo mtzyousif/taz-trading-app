@@ -51,7 +51,8 @@
     name: "Kraken",
     /* Kraken Pro spot Tier 1 taker fee, from the published fee schedule. */
     takerFeePct: 0.8,
-    takerFeeSource: "Kraken Pro spot fee schedule, Tier 1",
+    takerFeeSource: "Kraken Pro spot, Tier 1: taker 0.80%, maker 0.40%",
+    takerFeeCheckedAt: "2026-12",
     docs: "https://docs.kraken.com/api/docs/rest-api/get-ohlc-data",
     homepage: "https://www.kraken.com",
     defaultInstrument: "XXBTZUSD",

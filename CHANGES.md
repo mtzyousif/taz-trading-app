@@ -87,3 +87,35 @@ wording are unchanged.
   CSV columns. 26 checks, all passing.
 - `app.js` ends with a guarded `module.exports` so the test uses the same functions the
   browser runs.
+
+---
+
+# CHANGES — review round four
+
+Baseline `28151f5`. Every change is in `taz-trading-app` (source of truth) and copied
+into the deployed root of `mtzyousif.github.io`.
+
+| Item | What changed | Where |
+| --- | --- | --- |
+| R4-1 | Every static fallback in both `index.html` files is now the Arabic string from `I18N.ar`, so a slow first paint shows Arabic in an RTL layout instead of English. A test fails if any fallback drifts. | `index.html`, `testnet/index.html`, `test.js` |
+| R4-2 | A failed sign-in logs `logPiFailed` ("لم يكتمل تسجيل الدخول بـ Pi." / "Pi sign-in did not complete.") instead of reusing `logPiOff`. | `app.js` piSignIn |
+| R4-3 | The data-snooping counter is keyed by venue, instrument and timeframe only, so a new candle no longer resets it. `btComboKey()` is exported and tested. | `app.js` btComboKey, `test.js` |
+| R4-4 | `planSizing` returns `costRatio` (round-trip fee ÷ stop distance); the risk panel warns when it is above 50%. | `app.js` planSizing, updateRisk; `index.html` #costWarn |
+| R4-5 | Each venue carries `takerFeeCheckedAt` and a fuller source; the cost hint prints "آخر تحقق: ديسمبر 2026". | `venues/*.js`, `app.js` costHint |
+| R4-6 | `?v=r4-1` on every local script, stylesheet and icon; `APP_VERSION` shown in the footer. | `index.html`, `testnet/index.html`, `app.js` |
+| R4-7 | `defer` on every local script, order preserved. | `index.html`, `testnet/index.html` |
+| R4-8 | Title and og:title aligned; description names all three venues; canonical, og:image and twitter:image added; twitter:card is summary_large_image. | `index.html`, `testnet/index.html` |
+| R4-9 | Deferred: PWA manifest and service worker. Cannot be tested in Pi Browser here. | — |
+| R4-10 | Deferred: CSP meta tag. The Pi SDK may need extra hosts inside Pi Browser. | — |
+| R4-11 | Four new test groups: fallback parity for both pages, counter stability, cost ratio thresholds, venue fee metadata. 30 checks became 45. | `test.js` |
+| R4-12 | `permissions: contents: read` added to `ci/tests.yml`. Enabling Actions is the owner's manual step. | `ci/tests.yml` |
+| D1 | Neutral sign-in wording everywhere: "تسجيل الدخول بـ Pi غير متاح في هذه النسخة." / "Pi sign-in is not available in this build." | `app.js` i18n + Pi block comment |
+| D2 | "زر الدخول تجريبي في هذه النسخة" / "The sign-in button is experimental in this build." replaces the untested "does not work today" claim. | `app.js` badge hints, `privacy.html` both languages |
+| D3 | Slippage stays 0.05%, still labelled an estimate. | `app.js` |
+| D4 | Coinbase stays 1.20% with its source and check date. | `venues/coinbase.js` |
+| D5 | CI stays a manual step. | `ci/tests.yml` |
+
+Mutation checks, run before committing:
+- remove the close guard ⇒ "a second close during a 300ms ticker logs nothing extra" fails;
+- leak `closing` onto the position ⇒ both storage checks fail;
+- change one static fallback ⇒ the parity check fails.

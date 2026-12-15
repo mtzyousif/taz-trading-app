@@ -48,7 +48,8 @@
     name: "Coinbase",
     /* Coinbase Advanced intro tier taker fee (under $1K 30-day volume). */
     takerFeePct: 1.2,
-    takerFeeSource: "Coinbase Advanced fee tiers, intro tier",
+    takerFeeSource: "Coinbase Advanced, Intro 1: taker 1.20%; the official table sits behind a sign-in",
+    takerFeeCheckedAt: "2026-12",
     docs: "https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproductcandles",
     homepage: "https://www.coinbase.com",
     defaultInstrument: "BTC-USD",

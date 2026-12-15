@@ -240,6 +240,67 @@ console.log("double close");
   const row = csv.split("\r\n")[1];
   ok("the R multiple is pnl / risk amount", row.includes('"2.45"'), row);
 
+  /* ---------- R4-1: static fallbacks must match the Arabic dictionary ---------- */
+  console.log("static fallbacks");
+  {
+    const fs = require("fs");
+    const strip = (x) => x.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+    for (const file of ["index.html", "testnet/index.html"]) {
+      const html = fs.readFileSync(path.join(__dirname, file), "utf8");
+      const re = /<(\w+)[^>]*\bdata-i18n="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g;
+      const bad = [];
+      let m;
+      while ((m = re.exec(html))) {
+        const want = app.I18N.ar[m[2]];
+        if (typeof want === "string" && strip(want) !== strip(m[3])) bad.push(m[2]);
+      }
+      ok("every static fallback in " + file + " equals I18N.ar", bad.length === 0, bad.join(", "));
+    }
+  }
+
+  /* ---------- R4-3: the combination counter survives a new candle ---------- */
+  console.log("combination counter");
+  {
+    const candles = series(200);
+    app.state.venueId = "okx";
+    app.state.instId = "BTC-USDT";
+    app.state.bar = "5m";
+    app.state.candles = candles;
+    app.state.btCombos = null;
+    app.state.backtest = null;
+    app.runBacktestFromUi();
+    const firstSet = app.state.btCombos;
+    const firstSize = firstSet.seen.size;
+    app.state.candles = candles.concat([{ t: candles[candles.length - 1].t + 300000, o: 100, h: 101, l: 99, c: 100.5, v: 10 }]);
+    app.runBacktestFromUi();
+    ok("a new candle does not reset the combination counter", app.state.btCombos === firstSet && app.state.btCombos.seen.size === firstSize, String(app.state.btCombos.seen.size));
+    ok("the key ignores the candle count", app.btComboKey() === ["okx", "BTC-USDT", "5m"].join("|"), app.btComboKey());
+  }
+
+  /* ---------- R4-4: the fee against the stop distance ---------- */
+  console.log("fee against stop distance");
+  {
+    const tight = app.planSizing(100, 99.9, "long", 10, { fee: 0.8, slip: 0 });
+    ok("a tight stop with an 0.8% fee reports a large cost ratio", tight.costRatio > 0.5, String(tight.costRatio));
+    const wide = app.planSizing(100, 98.5, "long", 10, { fee: 0.1, slip: 0 });
+    ok("a wide stop with an 0.1% fee stays under the warning threshold", wide.costRatio <= 0.5, String(wide.costRatio));
+  }
+
+  /* ---------- R4-5: every venue carries a fee, a source and a check date ---------- */
+  console.log("venue fees");
+  {
+    const fs = require("fs");
+    for (const v of ["okx", "kraken", "coinbase"]) {
+      const src = fs.readFileSync(path.join(__dirname, "venues", v + ".js"), "utf8");
+      const pct = Number((src.match(/takerFeePct:\s*([0-9.]+)/) || [])[1]);
+      const source = (src.match(/takerFeeSource:\s*"([^"]+)"/) || [])[1];
+      const checked = (src.match(/takerFeeCheckedAt:\s*"([^"]+)"/) || [])[1];
+      ok(v + " has a non-zero taker fee", pct > 0, String(pct));
+      ok(v + " names the source of its fee", !!source && source.length > 10, source);
+      ok(v + " carries the date the fee was checked", !!checked, checked);
+    }
+  }
+
   /* ---------- summary ---------- */
   console.log("");
   if (failures.length) {

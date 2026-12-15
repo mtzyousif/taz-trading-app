@@ -16,6 +16,10 @@ function piCfg() {
   return Object.assign({ env: "mainnet", sandbox: false }, (typeof window !== "undefined" && window.TAZ_PI) || {});
 }
 
+/* R4-6: the same value the pages use in ?v=, shown in the footer so a stale tab
+   is visible at a glance. */
+const APP_VERSION = "r4-1";
+
 const CANDLE_LIMIT = 200;
 const CACHE_TTL_MS = 20000;
 const TICKER_TTL_MS = 15000;
@@ -92,7 +96,7 @@ function updateCostHint(v) {
   const venue = v || currentVenue();
   const fee = inputNumber($("feeInput"), 0) || 0;
   const slip = inputNumber($("slipInput"), 0) || 0;
-  el.textContent = t("costHint", venue ? venue.name : "—", fee, slip);
+  el.textContent = t("costHint", venue ? venue.name : "—", fee, slip, t("feeChecked"));
 }
 
 function readMult(id, fallback) {
@@ -230,7 +234,9 @@ const I18N = {
     neutralNote: "الاتجاه محايد، فزر مراجعة الصفقة معطّل حتى يتضح اتجاه.",
     feeLbl: "رسوم التداول (%)",
     slipLbl: "الانزلاق (%)",
-    costHint: (v, fee, slip) => `رسوم ${num(fee)}% مأخوذة من جدول رسوم ${num(v)} (الشريحة العادية)، وانزلاق ${num(slip)}% تقدير. تُخصم من نتيجة الصفقة الورقية.`,
+    costHint: (v, fee, slip, checked) => `رسوم ${num(fee)}% من جدول رسوم ${num(v)} (الشريحة العادية)، وانزلاق ${num(slip)}% تقدير. آخر تحقق: ${checked}. تُخصم من نتيجة الصفقة الورقية.`,
+    costWarn: (pct) => `الرسوم تأكل ${num(pct)}% من مسافة الوقف على هذا الإطار.`,
+    feeChecked: "ديسمبر 2026",
     riskRangeWarn: "النسبة المسموحة من 0.1% إلى 10%.",
     riskHighWarn: "فوق 2% للصفقة الواحدة مخاطرة عالية.",
     openRiskLbl: "مخاطرة الصفقات المفتوحة",
@@ -291,11 +297,12 @@ const I18N = {
     logClosed: (name, pnl, reasonKey) => `تم إغلاق صفقة ${num(name)} (${I18N.ar[reasonKey] || reasonKey}) — النتيجة ${pnl}.`,
     logCleared: "تم مسح السجل والصفقات الورقية.",
     logPi: (u, env) => `تم تسجيل الدخول بـ Pi باسم ${num(u)} (${env}).`,
-    logPiOff: "تسجيل الدخول بـ Pi يعمل داخل متصفح Pi فقط، بعد تسجيل التطبيق في بوابة مطوري Pi.",
+    logPiOff: "تسجيل الدخول بـ Pi غير متاح في هذه النسخة.",
+    logPiFailed: "لم يكتمل تسجيل الدخول بـ Pi.",
     envMainnet: "Mainnet · بلا تنفيذ",
     envTestnet: "Testnet · بلا تنفيذ",
-    envMainnetHint: "اسم هذه النسخة: Mainnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ الدخول لا يعمل اليوم. لا توجد أي معاملة Pi، وكل الصفقات ورقية.",
-    envTestnetHint: "اسم هذه النسخة: Testnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ الدخول لا يعمل اليوم. لا توجد أي معاملة Pi، ولا تُنقل أي عملة.",
+    envMainnetHint: "اسم هذه النسخة: Mainnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ زر الدخول تجريبي في هذه النسخة. لا توجد أي معاملة Pi، وكل الصفقات ورقية.",
+    envTestnetHint: "اسم هذه النسخة: Testnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ زر الدخول تجريبي في هذه النسخة. لا توجد أي معاملة Pi، ولا تُنقل أي عملة.",
     goTestnet: "نسخة التجربة (Testnet)",
     goMainnet: "نسخة الإنتاج (Mainnet)",
     piSignedIn: (u) => `Pi: ${u}`,
@@ -306,7 +313,7 @@ const I18N = {
     langBtn: "English",
     retryBtn: "إعادة المحاولة",
     piBtnSoon: "دخول Pi (قريباً)",
-    piSoonHint: "تسجيل الدخول بـ Pi سيتفعّل بعد تسجيل التطبيق في بوابة مطوري Pi. حتى ذلك الحين يعمل التطبيق ببيانات السوق العامة وبدون حساب.",
+    piSoonHint: "تسجيل الدخول بـ Pi غير متاح في هذه النسخة. التطبيق يعمل ببيانات السوق العامة وبدون حساب.",
     venuePublic: (v) => `${num(v)} · بيانات عامة`,
     clearBtn: "مسح النشاط",
     logTitle: "سجل النشاط",
@@ -422,7 +429,9 @@ const I18N = {
     neutralNote: "Bias is neutral, so the review button is disabled until a direction appears.",
     feeLbl: "Trading fee (%)",
     slipLbl: "Slippage (%)",
-    costHint: (v, fee, slip) => `${num(fee)}% fee taken from the published ${num(v)} fee table (standard tier), and ${num(slip)}% slippage as an estimate. Both are deducted from the paper result.`,
+    costHint: (v, fee, slip, checked) => `${num(fee)}% fee from the published ${num(v)} fee table (standard tier), and ${num(slip)}% slippage as an estimate. Last checked: ${checked}. Both are deducted from the paper result.`,
+    costWarn: (pct) => `Fees eat ${num(pct)}% of the stop distance on this timeframe.`,
+    feeChecked: "December 2026",
     riskRangeWarn: "Allowed range is 0.1% to 10%.",
     riskHighWarn: "Above 2% per trade is high risk.",
     openRiskLbl: "Open positions risk",
@@ -483,11 +492,12 @@ const I18N = {
     logClosed: (name, pnl, reasonKey) => `Closed paper trade on ${name} (${I18N.en[reasonKey] || reasonKey}) — result ${pnl}.`,
     logCleared: "Cleared the log and all paper trades.",
     logPi: (u, env) => `Signed in with Pi as ${u} (${env}).`,
-    logPiOff: "Pi sign-in works inside Pi Browser only, once the app is registered in the Pi Developer Portal.",
+    logPiOff: "Pi sign-in is not available in this build.",
+    logPiFailed: "Pi sign-in did not complete.",
     envMainnet: "Mainnet · no execution",
     envTestnet: "Testnet · no execution",
-    envMainnetHint: "This build is labelled Mainnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; sign-in does not work today. There is no Pi payment, and every trade is paper.",
-    envTestnetHint: "This build is labelled Testnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; sign-in does not work today. There is no Pi payment and no coins move.",
+    envMainnetHint: "This build is labelled Mainnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; the sign-in button is experimental in this build. There is no Pi payment, and every trade is paper.",
+    envTestnetHint: "This build is labelled Testnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; the sign-in button is experimental in this build. There is no Pi payment and no coins move.",
     goTestnet: "Testnet version",
     goMainnet: "Mainnet version",
     piSignedIn: (u) => `Pi: ${u}`,
@@ -498,7 +508,7 @@ const I18N = {
     langBtn: "العربية",
     retryBtn: "Retry",
     piBtnSoon: "Pi sign-in (soon)",
-    piSoonHint: "Pi sign-in turns on once the app is registered in the Pi Developer Portal. Until then the app runs on public market data with no account.",
+    piSoonHint: "Pi sign-in is not available in this build. The app runs on public market data with no account.",
     venuePublic: (v) => `${v} · public data`,
     clearBtn: "Clear log",
     logTitle: "Activity log",
@@ -1648,6 +1658,14 @@ function updateRisk() {
   const perUnit = Math.abs(a.entry - a.sl);
   const units = perUnit > 0 ? riskAmt / perUnit : 0;
   const notional = units * a.entry;
+  /* R4-4: say it when the round-trip fee is more than half the stop distance. */
+  const costWarn = $("costWarn");
+  if (costWarn) {
+    const sz = planSizing(a.entry, a.sl, a.bias === "short" ? "short" : "long", riskAmt, readCostInputs());
+    const pct = sz.costRatio * 100;
+    costWarn.hidden = !(pct > 50);
+    if (pct > 50) costWarn.textContent = t("costWarn", Math.round(pct));
+  }
   $("posSizeVal").textContent = "$" + fmtMoney(notional);
   $("unitsVal").textContent = units.toFixed(units >= 1 ? 4 : 6);
   const lev = cap > 0 ? notional / cap : 0;
@@ -1889,7 +1907,11 @@ function planSizing(entry, sl, side, riskAmt, costs) {
   const stopExit = side === "long" ? sl * (1 - slip / 100) : sl * (1 + slip / 100);
   const feeRoundTrip = (fill + stopExit) * (fee / 100);
   const perUnit = Math.abs(fill - stopExit) + feeRoundTrip;
-  return { fill, stopExit, perUnit, units: perUnit > 0 ? riskAmt / perUnit : 0 };
+  /* R4-4: on a tight stop the fee is most of the risk, so the plan is really a
+     bet on the fee. Expose the ratio so the panel can say it out loud. */
+  const stopDist = Math.abs(fill - stopExit);
+  const costRatio = stopDist > 0 ? feeRoundTrip / stopDist : 0;
+  return { fill, stopExit, perUnit, units: perUnit > 0 ? riskAmt / perUnit : 0, costRatio };
 }
 
 function tradeFees(pos, exit) {
@@ -2668,6 +2690,13 @@ function renderBacktest() {
   box.innerHTML = html;
 }
 
+/* R4-3: the counter is per venue, instrument and timeframe. It deliberately does
+   not include the candle count, so a new candle does not look like a fresh
+   experiment and quietly clear the data-snooping warning. */
+function btComboKey() {
+  return [state.venueId, state.instId, state.bar].join("|");
+}
+
 function runBacktestFromUi() {
   const candles = state.candles || [];
   if (candles.length < 110) {
@@ -2678,10 +2707,11 @@ function runBacktestFromUi() {
   const tp = currentTpMult();
   state.backtest = runBacktest(candles, state.bar, sl, tp, readCostInputs());
   /* N3: re-running after editing the multipliers on the same candles fits the
-     result to the past. Round three: count the distinct combinations tried on
-     this exact candle series, so re-running the same numbers does not clear the
-     warning, and the panel can say how many were tried. */
-  const key = [state.venueId, state.instId, state.bar, candles.length, candles[0] && candles[0].t].join("|");
+     result to the past. The counter tracks distinct combinations per venue,
+     instrument and timeframe. Round four: the candle count and the first candle
+     time used to be part of the key, so every new candle reset the count to one
+     and the warning disappeared while the user was still tuning the numbers. */
+  const key = btComboKey();
   if (!state.btCombos || state.btCombos.key !== key) state.btCombos = { key, seen: new Set() };
   state.btCombos.seen.add(sl + "|" + tp);
   state.backtest.tried = state.btCombos.seen.size;
@@ -2691,8 +2721,8 @@ function runBacktestFromUi() {
 }
 
 /* ---------------- Pi integration ---------------- */
-/* Pi sign-in only works inside Pi Browser and only once the app is registered in
-   the Pi Developer Portal. Until then the button says so instead of failing silently. */
+/* Pi sign-in is not available in this build. The button says so instead of
+   failing silently; no claim is made here about the app's registration status. */
 function piAvailable() {
   const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
   return typeof window.Pi !== "undefined" && /PiBrowser/i.test(ua);
@@ -2738,10 +2768,10 @@ async function piSignIn() {
       updatePiButton();
       addLog("logPi", state.piUser, piCfg().env === "testnet" ? "envTestnet" : "envMainnet");
     } else {
-      addLog("logPiOff");
+      addLog("logPiFailed");
     }
   } catch (err) {
-    addLog("logPiOff");
+    addLog("logPiFailed");
   }
 }
 
@@ -2945,6 +2975,7 @@ function boot() {
   loadPositions();
   loadHistory();
 
+  if ($("appVersion")) $("appVersion").textContent = "v" + APP_VERSION;
   wireEvents();
   applyLanguage();
   renderLog();
@@ -2968,7 +2999,7 @@ if (document.readyState === "loading") {
    the ones the browser runs, not a copy of them. */
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    analyze, runBacktest, backtestStats, planSizing, firstStopHit,
+    analyze, runBacktest, backtestStats, planSizing, firstStopHit, btComboKey, runBacktestFromUi,
     closePosition, openPaperTrade, checkStops, buildCsv, state, I18N
   };
 }
