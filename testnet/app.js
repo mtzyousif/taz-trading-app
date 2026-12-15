@@ -8,9 +8,9 @@
    ============================================================ */
 
 /* Pi environment comes from pi-config.js, which sits next to this file.
-   Two deployments share this code and neither is registered in the Pi
-   Developer Portal yet. env only picks the network label and the storage
-   namespace; the SDK is loaded but sign-in stays off. */
+   Two deployments share this code: one for the Testnet app and one for the
+   Mainnet app registered in the Pi Developer Portal. The Pi SDK connects to
+   whichever network the registered app is on, so only the label differs. */
 function piCfg() {
   return Object.assign({ env: "mainnet", sandbox: false }, (typeof window !== "undefined" && window.TAZ_PI) || {});
 }
@@ -145,8 +145,17 @@ const I18N = {
     btMult: "المضاعفات",
     btOpenNote: "صفقة كانت مفتوحة في نهاية النافذة ولم تُحتسب.",
     btNone: "لا صفقات في هذه النافذة: الإشارة بقيت محايدة أو لم تُغلق.",
-    btNote: "بلا رسوم وبلا انزلاق، وعلى الشموع المحمّلة فقط. ليست نتيجة متوقعة.",
+    btNote: "على الشموع المحمّلة فقط، وليست نتيجة متوقعة.",
+    btBreakEven: "نسبة التعادل",
+    btSmallSample: "أقل من 30 صفقة: العينة صغيرة ولا يُعتمد عليها.",
+    btSnoop: "عدّلت المضاعفات وأعدت التشغيل على نفس الشموع، فهذا يضبط النتيجة على الماضي. اعتبرها تجربة لا نتيجة.",
+    btCostsOn: (fee, slip) => `مع التكاليف: رسوم ${num(fee)}% وانزلاق ${num(slip)}%.`,
+    btCostsOff: "بلا رسوم وبلا انزلاق: كلاهما صفر في لوحة المخاطر.",
+    posUnverified: "لم يُتحقق من كامل المدة",
     logBacktest: (n) => `تم تشغيل اختبار سريع: ${num(n)} صفقة مغلقة.`,
+    logVenueAutoSwitch: (to) => `فُتح ${num(to)} مؤقتاً بسبب انقطاع المنصة. لن تُحفظ المنصة، وقد تكون أسعاره بعملة مختلفة.`,
+    copyCsvBtn: "نسخ CSV",
+    logCsvCopyBtn: "تم نسخ CSV من الزر.",
     entryLbl: "دخول السيناريو",
     slLbl: "وقف السيناريو",
     tp1Lbl: "هدف السيناريو",
@@ -327,8 +336,17 @@ const I18N = {
     btMult: "Multipliers",
     btOpenNote: "One trade was still open at the end of the window and is not counted.",
     btNone: "No trades in this window: the signal stayed neutral or never closed.",
-    btNote: "No fees and no slippage, on the loaded candles only. Not a forecast.",
+    btNote: "On the loaded candles only. Not a forecast.",
+    btBreakEven: "Break-even win rate",
+    btSmallSample: "Fewer than 30 trades: the sample is too small to rely on.",
+    btSnoop: "You changed the multipliers and re-ran on the same candles, which fits the result to the past. Treat it as an experiment, not a result.",
+    btCostsOn: (fee, slip) => `With costs: ${num(fee)}% fee and ${num(slip)}% slippage.`,
+    btCostsOff: "No fees and no slippage: both are zero in the risk panel.",
+    posUnverified: "Not fully checked",
     logBacktest: (n) => `Ran a quick backtest: ${num(n)} closed trades.`,
+    logVenueAutoSwitch: (to) => `Opened ${num(to)} temporarily because the venue failed. The venue is not saved, and its prices may be in a different currency.`,
+    copyCsvBtn: "Copy CSV",
+    logCsvCopyBtn: "Copied the CSV from the copy button.",
     entryLbl: "Scenario entry",
     slLbl: "Scenario stop",
     tp1Lbl: "Scenario target",
@@ -895,8 +913,11 @@ function analyze(candles, bar, lastPrice, slMultIn, tpMultIn) {
 
   /* These two used to vote long or short however close price sat to the line, so
      they never read neutral. Inside a tenth of an ATR they now abstain. */
-  add("factorVwap", Math.abs(entry - vwap[i]) < nearBand ? "flat" : entry > vwap[i] ? "long" : "short", 1, fmtPrice(vwap[i]));
-  add("factorBb", Math.abs(entry - bbMid) < nearBand ? "flat" : entry > bbMid ? "long" : "short", 1, `mid ${fmtPrice(bbMid)}`);
+  /* S4: every factor is measured on the last closed candle. The live price sets
+     the entry only, so the reading cannot flip between two refreshes inside one
+     candle just because the ticker moved. */
+  add("factorVwap", Math.abs(price - vwap[i]) < nearBand ? "flat" : price > vwap[i] ? "long" : "short", 1, fmtPrice(vwap[i]));
+  add("factorBb", Math.abs(price - bbMid) < nearBand ? "flat" : price > bbMid ? "long" : "short", 1, `mid ${fmtPrice(bbMid)}`);
 
   const totalWeight = factors.reduce((s, f) => s + f.weight, 0);
   const longWeight = factors.filter((f) => f.side === "long").reduce((s, f) => s + f.weight, 0);
@@ -1623,7 +1644,7 @@ function renderPositions() {
     const pnl = p.side === "long" ? (mark - p.entry) * p.units : (p.entry - mark) * p.units;
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><strong>${esc(p.name)}</strong><br><span class="muted">${esc(p.venueName || "")} · ${esc(p.tf)}</span></td>
+      <td><strong>${esc(p.name)}</strong>${p.unverified ? ` <span class="badge warn" title="${esc(t("posUnverified"))}">${esc(t("posUnverified"))}</span>` : ""}<br><span class="muted">${esc(p.venueName || "")} · ${esc(p.tf)}</span></td>
       <td class="${p.side === "long" ? "pos" : "neg"}">${p.side === "long" ? t("sideLong") : t("sideShort")}</td>
       <td class="num">${fmtPrice(p.entry)}</td>
       <td class="num">${fmtPrice(mark)}</td>
@@ -1791,11 +1812,10 @@ function openPaperTrade() {
   }
   const costs = readCostInputs();
   const riskAmt = cap * (pct / 100);
-  const perUnit = Math.abs(a.entry - a.sl);
-  const units = perUnit > 0 ? riskAmt / perUnit : 0;
   const side = a.bias;
-  /* Slippage fills the entry slightly against the trader. */
-  const fill = side === "long" ? a.entry * (1 + costs.slip / 100) : a.entry * (1 - costs.slip / 100);
+  const sizing = planSizing(a.entry, a.sl, side, riskAmt, costs);
+  const fill = sizing.fill;
+  const units = sizing.units;
   const inst = instrument(state.instId);
   const pos = {
     id: "p" + Date.now().toString(36),
@@ -1812,6 +1832,7 @@ function openPaperTrade() {
     tp1: a.tp1,
     units,
     notional: units * fill,
+    quote: inst.quote || "",
     riskAmt,
     feePct: costs.fee,
     slipPct: costs.slip,
@@ -1827,6 +1848,22 @@ function openPaperTrade() {
   addLog("logOpened", side === "long" ? "sideLong" : "sideShort", pos.name, num(fmtPrice(pos.entry)), pos.venueName || venueName());
 }
 
+/* S1: the stop loss is measured from the real fill, not from the plan entry,
+   and the round-trip fee is part of what a stop costs. Without both, the loss at
+   the stop was larger than the risk the panel promised. */
+function planSizing(entry, sl, side, riskAmt, costs) {
+  const fee = Math.max(0, Number(costs && costs.fee) || 0);
+  const slip = Math.max(0, Number(costs && costs.slip) || 0);
+  const fill = side === "long" ? entry * (1 + slip / 100) : entry * (1 - slip / 100);
+  /* The stop itself fills with slippage, so the worst case is measured on that
+     exit, not on the clean stop level. Otherwise a stop still cost more than the
+     risk the panel promised once slippage was set. */
+  const stopExit = side === "long" ? sl * (1 - slip / 100) : sl * (1 + slip / 100);
+  const feeRoundTrip = (fill + stopExit) * (fee / 100);
+  const perUnit = Math.abs(fill - stopExit) + feeRoundTrip;
+  return { fill, stopExit, perUnit, units: perUnit > 0 ? riskAmt / perUnit : 0 };
+}
+
 function tradeFees(pos, exit) {
   const feePct = Number(pos.feePct) || 0;
   if (feePct <= 0) return 0;
@@ -1838,7 +1875,14 @@ function tradeFees(pos, exit) {
    when it cannot get one. */
 async function closePosition(id, opts) {
   const pos = state.positions.find((p) => p.id === id);
-  if (!pos || pos.status !== "open") return;
+  /* N1: two taps on Close (or a tap racing the automatic stop check) both passed
+     this test because the status only changed after the ticker await, so the
+     trade was logged twice. The guard is taken before any await and released in
+     a finally block if the close did not happen. */
+  if (!pos || pos.status !== "open" || pos.closing) return;
+  pos.closing = true;
+  setCloseBusy(id, true);
+  try {
   const o = opts || {};
   let exit = Number(o.price);
   let stale = false;
@@ -1875,6 +1919,7 @@ async function closePosition(id, opts) {
     sl: pos.sl,
     tp1: pos.tp1,
     units: pos.units,
+    quote: pos.quote || "",
     riskAmt: pos.riskAmt,
     feePct: pos.feePct || 0,
     fees: fees,
@@ -1891,11 +1936,47 @@ async function closePosition(id, opts) {
   const reasonKey = reason === "stop" ? "reasonStop" : reason === "target" ? "reasonTarget" : "reasonManual";
   addLog("logClosed", pos.name, num(`${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}`), reasonKey);
   if (stale) addLog("logCloseStale", pos.name);
+  } finally {
+    if (pos.status !== "closed") pos.closing = false;
+    setCloseBusy(id, false);
+  }
+}
+
+/* Disables the Close button of the position being closed, so a second tap has
+   nothing to hit even before the guard above rejects it. */
+function setCloseBusy(id, busy) {
+  const btn = document.querySelector(`button[data-close="${id}"]`);
+  if (!btn) return;
+  btn.disabled = !!busy;
+  btn.setAttribute("aria-busy", busy ? "true" : "false");
 }
 
 /* P0-3: a paper position is checked against the candles that formed after it was
    opened, so a stop or target that was touched while the tab was closed is still
    honoured. A candle that touches both counts as the stop. */
+/* N2 + S1: which candle, if any, closes this position, and at what price.
+   Only candles that START at or after the open are checked: a candle that was
+   already running when the trade opened carries movement from before the entry,
+   which produced stop and target hits that never happened. A stop that gaps
+   fills at the candle open, then slips against the trader; a target fills at the
+   target. A candle that touches both counts as the stop. */
+function firstStopHit(candles, pos) {
+  if (!Array.isArray(candles)) return null;
+  for (const c of candles) {
+    if (c.t < pos.openedAt) continue;
+    const stopTouched = pos.side === "long" ? c.l <= pos.sl : c.h >= pos.sl;
+    const targetTouched = pos.side === "long" ? c.h >= pos.tp1 : c.l <= pos.tp1;
+    if (stopTouched) {
+      const gapPrice = pos.side === "long" ? Math.min(pos.sl, c.o) : Math.max(pos.sl, c.o);
+      const slip = Number(pos.slipPct) || 0;
+      const filled = pos.side === "long" ? gapPrice * (1 - slip / 100) : gapPrice * (1 + slip / 100);
+      return { price: filled, reason: "stop" };
+    }
+    if (targetTouched) return { price: pos.tp1, reason: "target" };
+  }
+  return null;
+}
+
 async function checkStops() {
   const open = state.positions.filter((p) => p.status === "open");
   for (const pos of open) {
@@ -1908,14 +1989,14 @@ async function checkStops() {
       continue;
     }
     if (!candles || !candles.length) continue;
-    let hit = null;
-    for (const c of candles) {
-      if (c.t + barMs <= pos.openedAt) continue;
-      const stopTouched = pos.side === "long" ? c.l <= pos.sl : c.h >= pos.sl;
-      const targetTouched = pos.side === "long" ? c.h >= pos.tp1 : c.l <= pos.tp1;
-      if (stopTouched) { hit = { price: pos.sl, reason: "stop" }; break; }
-      if (targetTouched) { hit = { price: pos.tp1, reason: "target" }; break; }
+    /* N2: the loaded window starts after the open, so older touches were never
+       seen. Say so on the row instead of silently trusting the result. */
+    if (candles[0] && candles[0].t > pos.openedAt && !pos.unverified) {
+      pos.unverified = true;
+      savePositions();
+      renderPositions();
     }
+    const hit = firstStopHit(candles, pos);
     if (hit) await closePosition(pos.id, hit);
   }
 }
@@ -2019,30 +2100,70 @@ function renderHistory() {
   });
 }
 
-async function exportHistory() {
+/* S3: the amount column is the quote currency of the venue, not USDT, so it is
+   named pnl_quote and the quote is its own column. The columns the log already
+   holds (fees, reason, risk amount, R multiple) are exported too. */
+function buildCsv() {
   const h = state.history || [];
-  if (!h.length) {
+  if (!h.length) return "";
+  const head = ["opened_at", "closed_at", "venue", "quote", "asset", "timeframe", "side", "entry", "stop", "target", "exit", "units", "fees", "pnl_quote", "risk_amount", "r_multiple", "reason"];
+  const rows = h.map((x) => {
+    const pnl = Number(x.pnl) || 0;
+    const risk = Number(x.riskAmt) || 0;
+    return [
+      new Date(x.openedAt || x.closedAt).toISOString(),
+      new Date(x.closedAt).toISOString(),
+      x.venueName || "",
+      x.quote || "",
+      x.name || "",
+      x.tf || "",
+      x.side || "",
+      x.entry,
+      x.sl,
+      x.tp1,
+      x.exit,
+      x.units,
+      (Number(x.fees) || 0).toFixed(2),
+      pnl.toFixed(2),
+      risk ? risk.toFixed(2) : "",
+      risk ? (pnl / risk).toFixed(2) : "",
+      x.reason || ""
+    ];
+  });
+  return [head].concat(rows)
+    .map((r) => r.map((c) => `"${String(c === undefined || c === null ? "" : c).replace(/"/g, '""')}"`).join(","))
+    .join("\r\n");
+}
+
+/* S3: inside a WebView a.download can be ignored without throwing, so the copy
+   button is always on screen instead of being a last-resort branch. */
+async function copyCsv() {
+  const csv = buildCsv();
+  if (!csv) {
     addLog("histNoData");
     return;
   }
-  const head = ["opened_at", "closed_at", "venue", "asset", "timeframe", "side", "entry", "stop", "target", "exit", "units", "pnl_usdt"];
-  const rows = h.map((x) => [
-    new Date(x.openedAt || x.closedAt).toISOString(),
-    new Date(x.closedAt).toISOString(),
-    x.venueName || "",
-    x.name || "",
-    x.tf || "",
-    x.side || "",
-    x.entry,
-    x.sl,
-    x.tp1,
-    x.exit,
-    x.units,
-    (Number(x.pnl) || 0).toFixed(2)
-  ]);
-  const csv = [head].concat(rows)
-    .map((r) => r.map((c) => `"${String(c === undefined || c === null ? "" : c).replace(/"/g, '""')}"`).join(","))
-    .join("\r\n");
+  try {
+    await navigator.clipboard.writeText(csv);
+    addLog("logCsvCopyBtn");
+    return;
+  } catch (e) { /* fall through */ }
+  const box = $("csvBox");
+  if (box) {
+    box.value = csv;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    addLog("logCsvManual");
+  }
+}
+
+async function exportHistory() {
+  const csv = buildCsv();
+  if (!csv) {
+    addLog("histNoData");
+    return;
+  }
   const filename = "taz-paper-trades-" + new Date().toISOString().slice(0, 10) + ".csv";
   /* Inside a WebView (the Pi Browser is one) an <a download> can be ignored
      silently. Try the share sheet first, then the download, then the clipboard,
@@ -2179,8 +2300,13 @@ function renderScanner() {
 async function loadVenue(venueId, opts) {
   const v = venueById(venueId);
   if (!v) return;
+  const auto = !!(opts && opts.auto);
   state.venueId = venueId;
-  try { localStorage.setItem(STORE_VENUE, venueId); } catch (e) { /* ignore */ }
+  /* S2: a fallback caused by an outage is temporary. Saving it would silently
+     move the user to another venue for good, so only a real pick is stored. */
+  if (!auto) {
+    try { localStorage.setItem(STORE_VENUE, venueId); } catch (e) { /* ignore */ }
+  }
 
   state.instruments = await loadInstruments(venueId);
   const ids = state.instruments.map((i) => i.id);
@@ -2352,7 +2478,8 @@ async function loadMarket(userTriggered) {
       if (fallback && !state.fallbackTried) {
         state.fallbackTried = true;
         addLog("logVenueFallback", venueName(), venueById(fallback).name);
-        loadVenue(fallback, {});
+        addLog("logVenueAutoSwitch", venueById(fallback).name);
+        loadVenue(fallback, { auto: true });
         return;
       }
       const msg = t("venueError", venueName());
@@ -2407,37 +2534,51 @@ function applyLanguage() {
 /* Runs the same analyze() logic bar by bar over the candles already in memory:
    a signal on a closed bar enters at the next bar's open, the stop and target
    are ATR multiples, and a bar that touches both counts as the stop, the same
-   rule the live position check uses. No fees, no slippage, no forecast. */
-function runBacktest(candles, bar, slMult, tpMult) {
-  const need = 60;
-  const res = { trades: [], open: null, slMult, tpMult, candles: candles.length, from: null, to: null };
+   rule the live position check uses. Entry slippage, the round-trip fee and a
+   gap through the stop are applied exactly as the paper positions apply them,
+   so an R here means the same as an R in the trade log. */
+function runBacktest(candles, bar, slMult, tpMult, costs) {
+  /* N3: EMA50 does not settle before 100 candles, which is the same threshold the
+     interface uses to warn about it, so no trade is taken on a half-built average. */
+  const need = 100;
+  const fee = Math.max(0, Number(costs && costs.fee) || 0);
+  const slip = Math.max(0, Number(costs && costs.slip) || 0);
+  const res = { trades: [], open: null, slMult, tpMult, fee, slip, candles: candles.length, from: null, to: null, tweaked: false };
   if (!Array.isArray(candles) || candles.length < need + 10) return res;
   let i = need;
   while (i < candles.length - 1) {
     const a = analyze(candles.slice(0, i + 1), bar, null, slMult, tpMult);
     if (!a || a.bias === "neutral" || !(a.atr > 0)) { i++; continue; }
     const entryBar = candles[i + 1];
-    const entry = Number(entryBar.o);
-    if (!Number.isFinite(entry) || entry <= 0) { i++; continue; }
+    const plan = Number(entryBar.o);
+    if (!Number.isFinite(plan) || plan <= 0) { i++; continue; }
     const long = a.bias === "long";
-    const sl = long ? entry - slMult * a.atr : entry + slMult * a.atr;
-    const tp = long ? entry + tpMult * a.atr : entry - tpMult * a.atr;
+    const fill = long ? plan * (1 + slip / 100) : plan * (1 - slip / 100);
+    const sl = long ? fill - slMult * a.atr : fill + slMult * a.atr;
+    const tp = long ? fill + tpMult * a.atr : fill - tpMult * a.atr;
     let exit = null, reason = null, jEnd = null;
     for (let j = i + 1; j < candles.length; j++) {
       const c = candles[j];
       const stopHit = long ? c.l <= sl : c.h >= sl;
       const tpHit = long ? c.h >= tp : c.l <= tp;
-      if (stopHit) { exit = sl; reason = "stop"; jEnd = j; break; }
+      if (stopHit) {
+        /* A gap through the stop fills at the candle open, then slips. */
+        const gap = long ? Math.min(sl, c.o) : Math.max(sl, c.o);
+        exit = long ? gap * (1 - slip / 100) : gap * (1 + slip / 100);
+        reason = "stop"; jEnd = j; break;
+      }
       if (tpHit) { exit = tp; reason = "target"; jEnd = j; break; }
     }
-    const risk = Math.abs(entry - sl);
     if (exit === null) {
-      res.open = { side: a.bias, entry, sl, tp, at: entryBar.t };
+      res.open = { side: a.bias, entry: fill, sl, tp, at: entryBar.t };
       break;
     }
-    if (risk > 0) {
-      const r = (long ? exit - entry : entry - exit) / risk;
-      res.trades.push({ side: a.bias, entry, sl, tp, exit, reason, r, at: entryBar.t, closedAt: candles[jEnd].t });
+    const stopExit = long ? sl * (1 - slip / 100) : sl * (1 + slip / 100);
+    const riskPerUnit = Math.abs(fill - stopExit) + (fill + stopExit) * (fee / 100);
+    if (riskPerUnit > 0) {
+      const gross = long ? exit - fill : fill - exit;
+      const fees = (fill + exit) * (fee / 100);
+      res.trades.push({ side: a.bias, entry: fill, sl, tp, exit, reason, r: (gross - fees) / riskPerUnit, at: entryBar.t, closedAt: candles[jEnd].t });
     }
     i = jEnd + 1;
   }
@@ -2461,20 +2602,28 @@ function renderBacktest() {
   const res = state.backtest;
   if (!res) { box.innerHTML = ""; return; }
   const st = backtestStats(res);
-  const rows = [];
-  const kv = (label, value, cls) => rows.push(`<div class="kv"><span class="muted">${esc(label)}</span><strong class="${cls || "num"}" dir="ltr">${esc(value)}</strong></div>`);
   if (!st.n) {
     box.innerHTML = `<p class="muted small">${esc(t("btNone"))}</p>`;
     return;
   }
+  const rows = [];
+  const kv = (label, value, cls) => rows.push(`<div class="kv"><span class="muted">${esc(label)}</span><strong class="${cls || "num"}" dir="ltr">${esc(value)}</strong></div>`);
+  /* N3: colour by the average result, not by win count. With a 1.5 stop and a 2.5
+     target the break-even win rate is 37.5%, so 6 wins in 13 is a loss, not a win. */
+  const cls = st.avgR > 0 ? "pos" : st.avgR < 0 ? "neg" : "num";
+  const breakEven = res.slMult / (res.slMult + res.tpMult);
   kv(t("btSample"), String(st.n));
-  kv(t("btWinRate"), `${Math.round((st.wins / st.n) * 100)}% (${st.wins}/${st.n})`, st.wins >= st.losses ? "pos" : "neg");
-  kv(t("btAvgR"), `${st.avgR >= 0 ? "+" : ""}${st.avgR.toFixed(2)}R`, st.avgR >= 0 ? "pos" : "neg");
-  kv(t("btTotalR"), `${st.sumR >= 0 ? "+" : ""}${st.sumR.toFixed(2)}R`, st.sumR >= 0 ? "pos" : "neg");
+  kv(t("btWinRate"), `${Math.round((st.wins / st.n) * 100)}% (${st.wins}/${st.n})`, cls);
+  kv(t("btBreakEven"), `${Math.round(breakEven * 1000) / 10}% (${res.slMult} : ${res.slMult + res.tpMult})`);
+  kv(t("btAvgR"), `${st.avgR >= 0 ? "+" : ""}${st.avgR.toFixed(2)}R`, cls);
+  kv(t("btTotalR"), `${st.sumR >= 0 ? "+" : ""}${st.sumR.toFixed(2)}R`, cls);
   kv(t("btCandles"), String(res.candles));
   kv(t("btMult"), `${res.slMult}× / ${res.tpMult}×`);
   if (res.from && res.to) kv(t("btWindow"), `${timeStr(res.from)} — ${timeStr(res.to)}`);
   let html = rows.join("");
+  html += `<p class="muted small">${esc(res.fee > 0 || res.slip > 0 ? t("btCostsOn", res.fee, res.slip) : t("btCostsOff"))}</p>`;
+  if (res.tweaked) html += `<p class="warn-note">${esc(t("btSnoop"))}</p>`;
+  if (st.n < 30) html += `<p class="warn-note">${esc(t("btSmallSample"))}</p>`;
   if (res.open) html += `<p class="muted small">${esc(t("btOpenNote"))}</p>`;
   html += `<p class="muted small">${esc(t("btNote"))}</p>`;
   box.innerHTML = html;
@@ -2482,11 +2631,17 @@ function renderBacktest() {
 
 function runBacktestFromUi() {
   const candles = state.candles || [];
-  if (candles.length < 70) {
+  if (candles.length < 110) {
     if ($("btOut")) $("btOut").innerHTML = `<p class="muted small">${esc(t("btFew"))}</p>`;
     return;
   }
-  state.backtest = runBacktest(candles, state.bar, currentSlMult(), currentTpMult());
+  const sl = currentSlMult();
+  const tp = currentTpMult();
+  const prev = state.backtest;
+  state.backtest = runBacktest(candles, state.bar, sl, tp, readCostInputs());
+  /* N3: re-running after editing the multipliers on the same candles fits the
+     result to the past. Say so instead of presenting the new number as better. */
+  state.backtest.tweaked = !!prev && (prev.slMult !== sl || prev.tpMult !== tp);
   renderBacktest();
   addLog("logBacktest", state.backtest.trades.length);
 }
@@ -2569,6 +2724,7 @@ function wireEvents() {
     el.addEventListener("change", () => { saveRiskSettings(); recomputeAnalysis(); });
   });
   if ($("btRunBtn")) $("btRunBtn").addEventListener("click", runBacktestFromUi);
+  if ($("copyCsvBtn")) $("copyCsvBtn").addEventListener("click", copyCsv);
   if ($("zoomInBtn")) $("zoomInBtn").addEventListener("click", () => zoomBy(0.75));
   if ($("zoomOutBtn")) $("zoomOutBtn").addEventListener("click", () => zoomBy(1.33));
   if ($("zoomResetBtn")) $("zoomResetBtn").addEventListener("click", () => resetChartView());
@@ -2754,4 +2910,13 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", boot);
 } else {
   boot();
+}
+
+/* S5: the test file requires this same script, so the functions under test are
+   the ones the browser runs, not a copy of them. */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    analyze, runBacktest, backtestStats, planSizing, firstStopHit,
+    closePosition, openPaperTrade, checkStops, buildCsv, state, I18N
+  };
 }

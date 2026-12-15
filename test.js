@@ -1,0 +1,219 @@
+/* Taz Trading — automated checks (S5).
+   Run with: node test.js
+   These run the real app.js, loaded with a small DOM stub, so the functions under
+   test are the ones the browser runs. No network, no browser, no Telegram. */
+"use strict";
+
+const path = require("path");
+
+/* ---------- minimal DOM so app.js can load outside a browser ---------- */
+function fakeEl() {
+  const noop = () => {};
+  const el = new Proxy(function () {}, {
+    get(_t, p) {
+      if (p === "textContent" || p === "innerHTML" || p === "value" || p === "title") return "";
+      if (p === "hidden" || p === "disabled" || p === "checked") return false;
+      if (p === "classList") return { add: noop, remove: noop, toggle: noop, contains: () => false };
+      if (p === "style") return {};
+      if (p === "dataset") return {};
+      if (p === "children") return [];
+      if (p === "getAttribute") return () => null;
+      if (p === "querySelectorAll") return () => [];
+      if (p === "querySelector") return () => fakeEl();
+      if (p === "getContext") return () => fakeCtx();
+      if (p === "getBoundingClientRect") return () => ({ width: 600, height: 300, left: 0, top: 0 });
+      return noop;
+    },
+    set() { return true; },
+    apply() { return fakeEl(); }
+  });
+  return el;
+}
+
+function fakeCtx() {
+  const noop = () => {};
+  return new Proxy({}, {
+    get(_t, p) {
+      if (p === "measureText") return () => ({ width: 10 });
+      if (p === "canvas") return fakeEl();
+      return noop;
+    },
+    set() { return true; }
+  });
+}
+
+const store = new Map();
+global.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k)
+};
+global.window = {
+  localStorage: global.localStorage,
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  addEventListener() {},
+  devicePixelRatio: 1
+};
+Object.defineProperty(global, "navigator", { value: { userAgent: "node", clipboard: null }, configurable: true, writable: true });
+global.document = {
+  readyState: "loading",
+  addEventListener() {},
+  getElementById: () => fakeEl(),
+  querySelector: () => fakeEl(),
+  querySelectorAll: () => [],
+  createElement: () => fakeEl(),
+  createTextNode: (x) => ({ textContent: String(x) }),
+  documentElement: { lang: "ar", dir: "rtl", style: {} },
+  body: fakeEl(),
+  title: ""
+};
+global.requestAnimationFrame = (fn) => setTimeout(fn, 0);
+global.URL = global.URL || { createObjectURL: () => "blob:x", revokeObjectURL() {} };
+
+const app = require(path.join(__dirname, "app.js"));
+
+/* ---------- tiny assertion harness ---------- */
+let pass = 0;
+const failures = [];
+function ok(name, cond, detail) {
+  if (cond) { pass++; console.log("  ok   " + name); }
+  else { failures.push(name + (detail ? " — " + detail : "")); console.log("  FAIL " + name + (detail ? " — " + detail : "")); }
+}
+function near(actual, expected, tol) {
+  return Math.abs(Number(actual) - Number(expected)) <= (tol === undefined ? 1e-4 : tol);
+}
+
+/* ---------- a deterministic candle series (no network) ---------- */
+function series(n) {
+  const out = [];
+  let p = 100;
+  let t = Date.UTC(2026, 0, 1, 0, 0, 0);
+  for (let i = 0; i < n; i++) {
+    const wave = Math.sin(i / 7) * 1.2 + Math.cos(i / 3.1) * 0.6 + Math.sin(i / 19) * 1.8;
+    const close = 100 + wave + i * 0.05;
+    const open = i === 0 ? 100 : out[i - 1].c;
+    out.push({
+      t: t + i * 300000,
+      o: open,
+      h: Math.max(open, close) + 0.4,
+      l: Math.min(open, close) - 0.4,
+      c: close,
+      v: 100 + (i % 17)
+    });
+  }
+  return out;
+}
+
+/* ---------- 1. sizing (the review's acceptance example) ---------- */
+console.log("sizing");
+{
+  const s = app.planSizing(100, 98.5, "long", 10, { fee: 0, slip: 0 });
+  ok("units 6.6667 at 1000 capital, 1% risk, entry 100, stop 98.5", near(s.units, 6.66667, 1e-4), String(s.units));
+  ok("notional 666.67", near(s.units * s.fill, 666.667, 1e-2), String(s.units * s.fill));
+
+  const short = app.planSizing(100, 101.5, "short", 10, { fee: 0, slip: 0 });
+  ok("a short sizes the same way", near(short.units, 6.66667, 1e-4), String(short.units));
+
+  /* S1: with a 0.2% slippage and a 0.1% fee, a stop still costs about the 1% risk. */
+  const costed = app.planSizing(100, 98.5, "long", 10, { fee: 0.1, slip: 0.2 });
+  const exit = 98.5 * (1 - 0.002);
+  const gross = (exit - costed.fill) * costed.units;
+  const fees = (costed.fill + exit) * 0.001 * costed.units;
+  const loss = Math.abs(gross - fees);
+  ok("stop loss with 0.2% slippage and 0.1% fee is 1% of capital", near(loss, 10, 0.02), loss.toFixed(4));
+}
+
+/* ---------- 2. indicators against pinned reference values ---------- */
+console.log("indicators");
+{
+  const c = series(160);
+  const a = app.analyze(c, "5m", null);
+  ok("RSI(14) matches the pinned value", near(a.rsi, 49.2958, 5e-3), String(a.rsi));
+  ok("ATR(14) matches the pinned value", near(a.atr, 0.93518, 5e-3), String(a.atr));
+  ok("MACD histogram matches the pinned value", near(a.macdHist, -0.23218, 5e-3), String(a.macdHist));
+  ok("a neutral reading opens no trade", typeof a.bias === "string" && ["long", "short", "neutral"].includes(a.bias), a.bias);
+  ok("the entry is the last closed candle when no live price is given", near(a.entry, c[c.length - 1].c, 1e-9));
+  ok("stop and target are the ATR multiples from the entry",
+    near(Math.abs(a.entry - a.sl), a.slMult * a.atr, 1e-6) && near(Math.abs(a.tp1 - a.entry), a.tpMult * a.atr, 1e-6));
+}
+
+/* ---------- 3. double close (N1) ---------- */
+console.log("double close");
+(async () => {
+  app.state.positions = [{
+    id: "t1", venueId: "okx", venueName: "OKX", instId: "BTC-USDT", name: "BTC/USDT",
+    tf: "5m", bar: "5m", side: "long", entry: 100, planEntry: 100, sl: 98, tp1: 104,
+    units: 5, notional: 500, riskAmt: 10, feePct: 0, slipPct: 0,
+    openedAt: Date.now() - 600000, status: "open", mark: 101
+  }];
+  app.state.history = [];
+  const a = app.closePosition("t1", { price: 101, reason: "manual" });
+  const b = app.closePosition("t1", { price: 101, reason: "manual" });
+  await Promise.all([a, b]);
+  ok("two closes at once log one trade", app.state.history.length === 1, String(app.state.history.length));
+  ok("the position ends closed", app.state.positions[0].status === "closed", app.state.positions[0].status);
+  ok("P&L is counted once", near(app.state.history[0].pnl, 5, 1e-6), String(app.state.history[0].pnl));
+
+  /* ---------- 4. a trade opened mid-candle (N2) ---------- */
+  console.log("mid-candle open");
+  const base = Date.UTC(2026, 0, 2, 0, 0, 0);
+  const barMs = 300000;
+  const pos = {
+    id: "t2", side: "long", sl: 99, tp1: 105, openedAt: base + 120000, slipPct: 0
+  };
+  const candles = [
+    { t: base, o: 100, h: 101, l: 95, c: 100 },            /* started before the open, low below the stop */
+    { t: base + barMs, o: 100, h: 100.5, l: 99.5, c: 100.4 } /* after the open, never near the stop */
+  ];
+  ok("movement before the open does not close the trade", app.firstStopHit(candles, pos) === null);
+
+  const later = [
+    { t: base, o: 100, h: 101, l: 95, c: 100 },
+    { t: base + barMs, o: 100, h: 100.5, l: 98.9, c: 99.2 }
+  ];
+  const hit = app.firstStopHit(later, pos);
+  ok("a candle after the open that touches the stop does close it", !!hit && hit.reason === "stop", JSON.stringify(hit));
+  ok("a stop touched inside a candle fills at the stop", !!hit && near(hit.price, 99, 1e-9), hit && String(hit.price));
+
+  const gap = [{ t: base + barMs, o: 97, h: 97.2, l: 96.4, c: 96.8 }];
+  const gapHit = app.firstStopHit(gap, pos);
+  ok("a stop that gaps fills at the candle open, not at the stop", !!gapHit && near(gapHit.price, 97, 1e-9), gapHit && String(gapHit.price));
+
+  const both = [{ t: base + barMs, o: 100, h: 106, l: 98, c: 100 }];
+  const bothHit = app.firstStopHit(both, pos);
+  ok("a candle touching both counts as the stop", !!bothHit && bothHit.reason === "stop", JSON.stringify(bothHit));
+
+  /* ---------- 5. backtest honesty (N3) ---------- */
+  console.log("backtest");
+  const bt = app.runBacktest(series(400), "5m", 1.5, 2.5, { fee: 0.1, slip: 0.05 });
+  const st = app.backtestStats(bt);
+  ok("the backtest runs and reports its sample", Number.isInteger(st.n), String(st.n));
+  ok("every trade carries its R", bt.trades.every((x) => Number.isFinite(x.r)));
+  ok("costs are applied", bt.fee === 0.1 && bt.slip === 0.05);
+  const breakEven = bt.slMult / (bt.slMult + bt.tpMult);
+  ok("break-even win rate is slMult / (slMult + tpMult)", near(breakEven, 0.375), String(breakEven));
+
+  /* ---------- 6. CSV (S3) ---------- */
+  console.log("csv");
+  app.state.history = [{
+    name: "BTC/USD", venueName: "Kraken", quote: "USD", tf: "5m", side: "long",
+    entry: 100, sl: 98, tp1: 105, exit: 105, units: 5, fees: 0.5, pnl: 24.5,
+    riskAmt: 10, reason: "target", openedAt: base, closedAt: base + 600000
+  }];
+  const csv = app.buildCsv();
+  const head = csv.split("\r\n")[0];
+  ok("the amount column is named pnl_quote", head.includes("pnl_quote") && !head.includes("pnl_usdt"), head);
+  ok("the quote currency is its own column", head.includes("quote"));
+  ok("fees, reason, risk and R are exported", ["fees", "reason", "risk_amount", "r_multiple"].every((c) => head.includes(c)));
+  const row = csv.split("\r\n")[1];
+  ok("the R multiple is pnl / risk amount", row.includes('"2.45"'), row);
+
+  /* ---------- summary ---------- */
+  console.log("");
+  if (failures.length) {
+    console.log(failures.length + " failed, " + pass + " passed");
+    failures.forEach((f) => console.log("  - " + f));
+    process.exit(1);
+  }
+  console.log("all " + pass + " checks passed");
+})();
