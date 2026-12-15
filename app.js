@@ -2975,7 +2975,7 @@ function boot() {
   loadPositions();
   loadHistory();
 
-  if ($("appVersion")) $("appVersion").textContent = "v" + APP_VERSION;
+  if ($("appVersion")) $("appVersion").textContent = APP_VERSION;
   wireEvents();
   applyLanguage();
   renderLog();
