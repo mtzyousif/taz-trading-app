@@ -89,3 +89,20 @@ loaded, with the current fee and slippage, and prints the number of trades behin
 every figure, the break-even win rate for the current multipliers, and a warning
 when the sample is small or when several multiplier combinations have been tried on
 the same candles.
+
+## Running it in Pi Desktop (SoloHost)
+
+The app is published to the SoloHost Discover directory as `mtzyousif/taz-trading`, installed from
+the public image `ghcr.io/mtzyousif/taz-trading:1.0.0`. The Dockerfile and the publish workflow live
+in the `mtzyousif.github.io` repository, next to the built files the image serves.
+
+Two gotchas on the first install, both recorded because the error message names neither:
+
+- The install can fail with *Docker isn't running* while Docker is running. The daemon is rejecting
+  Pi Desktop's client on its minimum API version. Add the top-level key `"min-api-version": "1.24"`
+  to the Docker daemon configuration (Docker Desktop: Settings -> Docker Engine) and restart Docker.
+  Seen here on Docker Engine 29.7.2, server API 1.55, minimum set to 1.24.
+- The first start after installing can still fail with the same message. Restart the app once from
+  Pi Desktop and it starts, serving on `http://127.0.0.1:18777`.
+
+The `mtzyousif.github.io` README carries the longer version with the exact config.
