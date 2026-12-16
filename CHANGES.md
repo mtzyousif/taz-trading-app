@@ -119,3 +119,19 @@ Mutation checks, run before committing:
 - remove the close guard ⇒ "a second close during a 300ms ticker logs nothing extra" fails;
 - leak `closing` onto the position ⇒ both storage checks fail;
 - change one static fallback ⇒ the parity check fails.
+
+---
+
+# CHANGES — round four follow-up (defects found while writing the reply)
+
+Baseline `7043493`. Same four fixes in `taz-trading-app` and in the deployed root of
+`mtzyousif.github.io`.
+
+| Item | What changed | Where |
+| --- | --- | --- |
+| Defect | `testnet/pi-config.js` was overwritten with the mainnet config in `0a968a6`, so `/testnet/` showed the Mainnet badge, shared the `taz.mainnet.*` storage keys with the main build, and its switch pointed at `/testnet/testnet/`. Restored to `env: "testnet"`, exactly as it was at `28151f5`. It was live on the deployed site until this commit. | `testnet/pi-config.js` |
+| R4-8 follow-up | `og:url` pointed at `/taz-trading-app/` while `canonical` pointed at the domain root. Each page's `og:url` now equals its own `canonical`. | `index.html`, `testnet/index.html` |
+| R4-5 follow-up | OKX keeps 0.10%, but the check date no longer claims a check that did not happen: it records that the figure was carried from round three. The source string records what the fee page served to us actually showed (the US entity's table, 0.35% taker), which is a different entity from the global venue the adapter queries. | `venues/okx.js` |
+| R4-6 follow-up | The build label is `r4-2`, so the changed `app.js` and `venues/okx.js` are not served from a browser cache holding `?v=r4-1`. | `app.js`, `index.html`, `testnet/*` |
+
+`node test.js`: 45 checks pass, unchanged.

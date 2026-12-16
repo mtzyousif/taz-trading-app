@@ -5,9 +5,10 @@ Paper trading only: the app places no orders, stores no exchange keys and talks 
 no exchange account. Everything runs in the browser from public market data.
 
 - Live app: https://mtzyousif.github.io/ (served from the mtzyousif.github.io repo, which holds a copy of this build)
-- Testnet build: https://mtzyousif.github.io/testnet/ (identical code, separate saved data)
+- Testnet build: https://mtzyousif.github.io/testnet/ (same app code, its own `pi-config.js`, separate saved data)
 - Mirror of this build: https://mtzyousif.github.io/taz-trading-app/
 - Privacy policy: `privacy.html`, Arabic first, English below.
+- Terms of use: `terms.html`, Arabic first, English below. Linked from the Pi listing, not yet from the app footer.
 
 **This repository is the source of truth. The mtzyousif.github.io repository serves the
 deployed copy at the root**, because the Pi Developer Portal accepts only a root domain
@@ -34,7 +35,10 @@ node test.js
 The test file loads the real `app.js` with a small DOM stub, so the functions under
 test are the ones the browser runs. It covers position sizing, RSI/ATR/MACD against
 pinned values, the close guard under a slow 300ms ticker, the mid-candle rule, the
-gapped stop, the backtest sample and break-even, and the CSV columns. 30 checks.
+gapped stop, the backtest sample and break-even, and the CSV columns, plus the
+round-four groups: static fallback parity for both pages, the combination counter
+across a new candle, the fee against the stop distance, and the venue fee metadata.
+45 checks.
 
 CI: the workflow is in `ci/tests.yml`, ready to run `node test.js` on every push to
 `main`. It is not active yet because the token used here has no `workflow` scope to
@@ -52,6 +56,11 @@ labelled an estimate, because no venue publishes a slippage number to quote.
 | OKX | 0.10% | OKX global fee schedule, regular user tier |
 | Kraken | 0.80% | Kraken Pro spot fee schedule, Tier 1 |
 | Coinbase | 1.20% | Coinbase Advanced fee tiers, intro tier (under $1K 30-day volume) |
+
+OKX's 0.10% is carried from round three and is not confirmed: on 16 December 2026
+`www.okx.com/fees` served the US entity's schedule to us, where the regular user pays
+0.35% taker, and that is a different entity from the global venue this adapter
+queries. `venues/okx.js` records that next to the number.
 
 A fee you type yourself always wins and is remembered.
 
