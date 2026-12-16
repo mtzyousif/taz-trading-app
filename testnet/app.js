@@ -18,7 +18,7 @@ function piCfg() {
 
 /* R4-6: the same value the pages use in ?v=, shown in the footer so a stale tab
    is visible at a glance. */
-const APP_VERSION = "r4-1";
+const APP_VERSION = "r4-2";
 
 const CANDLE_LIMIT = 200;
 const CACHE_TTL_MS = 20000;
