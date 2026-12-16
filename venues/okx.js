@@ -43,8 +43,8 @@
     /* Published spot taker fee for the standard (regular user) tier on the global
        venue, used as the default cost in the paper plan and the backtest. */
     takerFeePct: 0.1,
-    takerFeeSource: "OKX global fee schedule, regular user taker 0.10%",
-    takerFeeCheckedAt: "2026-12",
+    takerFeeSource: "OKX global fee schedule, regular user taker 0.10%. Not re-read this round: www.okx.com/fees served us the US entity's table (regular user taker 0.35%), a different entity from the global venue this adapter queries",
+    takerFeeCheckedAt: "2026-12-15 (carried from round three, not re-read since)",
     docs: "https://www.okx.com/docs-v5/en/#rest-api-market-data",
     homepage: "https://www.okx.com",
     defaultInstrument: "BTC-USDT",
