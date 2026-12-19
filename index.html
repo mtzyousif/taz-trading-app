@@ -15,11 +15,11 @@
   <meta name="twitter:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
   <meta property="og:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
   <link rel="canonical" href="https://mtzyousif.github.io/" />
-  <link rel="icon" href="favicon.svg?v=r4-3" type="image/svg+xml" />
-  <link rel="icon" href="favicon-32.png?v=r4-3" sizes="32x32" type="image/png" />
-  <link rel="icon" href="favicon-16.png?v=r4-3" sizes="16x16" type="image/png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=r4-3" />
-  <link rel="stylesheet" href="styles.css?v=r4-3" />
+  <link rel="icon" href="favicon.svg?v=r4-4" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png?v=r4-4" sizes="32x32" type="image/png" />
+  <link rel="icon" href="favicon-16.png?v=r4-4" sizes="16x16" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=r4-4" />
+  <link rel="stylesheet" href="styles.css?v=r4-4" />
   <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
 </head>
 <body>
@@ -27,11 +27,11 @@
 
   <header class="topbar">
     <div class="brand">
-      <img class="brand-mark" src="header-mark.svg?v=r4-3" alt="" width="24" height="24" aria-hidden="true" />
+      <img class="brand-mark" src="header-mark.svg?v=r4-4" alt="" width="24" height="24" aria-hidden="true" />
       <span>Taz Trading</span>
-      <span class="badge" id="dataBadge">Public market data</span>
+      <span class="badge" id="dataBadge" data-i18n="dataBadgeLbl">بيانات السوق العامة</span>
       <span class="badge warn" data-i18n="paperBadge">تداول ورقي</span>
-      <span class="badge env" id="envBadge">Mainnet · no execution</span>
+      <span class="badge env" id="envBadge" data-i18n="envMainnet">Mainnet · بلا تنفيذ</span>
     </div>
 
     <div class="controls">
@@ -122,7 +122,7 @@
 
       <div class="card">
         <div class="card-title">
-          <h2 id="scannerTitle">Setup scanner</h2>
+          <h2 id="scannerTitle" data-i18n="scannerLbl">ماسح الفرص</h2>
           <span class="muted" id="scanStamp"></span>
         </div>
         <div class="table-wrap">
@@ -210,7 +210,7 @@
         <div class="kv"><span class="muted" data-i18n="chgLbl">تغير 24 ساعة</span><strong id="tickerChg" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="highLbl">أعلى 24 ساعة</span><strong id="tickerHigh" class="num">—</strong></div>
         <div class="kv"><span class="muted" data-i18n="lowLbl">أدنى 24 ساعة</span><strong id="tickerLow" class="num">—</strong></div>
-        <div class="kv"><span class="muted" id="volLblEl">24h volume</span><strong id="tickerVol" class="num">—</strong></div>
+        <div class="kv"><span class="muted" id="volLblEl" data-i18n="volLblBase">حجم 24 ساعة (الأصل)</span><strong id="tickerVol" class="num">—</strong></div>
       </div>
 
       <div class="card">
@@ -282,8 +282,9 @@
     <p class="muted small" dir="auto" data-i18n="disclaimer">أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.</p>
     <p class="muted small" dir="auto" data-i18n="trademark">إن Pi و Pi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.</p>
     <p class="muted small" dir="auto">
+      <a data-i18n="termsLink" href="terms.html">شروط الاستخدام</a> ·
       <a data-i18n='privacyLink' href='privacy.html'>سياسة الخصوصية</a> ·
-      <a id="envSwitch" href="./testnet/">Testnet version</a>
+      <a id="envSwitch" href="./testnet/" data-i18n="goTestnet">نسخة التجربة (Testnet)</a>
     </p>
     <p class="muted small"><span id="appVersion" dir="ltr"></span></p>
   </footer>
@@ -313,11 +314,11 @@
     </div>
   </div>
 
-  <script src="pi-config.js?v=r4-3" defer></script>
-  <script src="venues/registry.js?v=r4-3" defer></script>
-  <script src="venues/okx.js?v=r4-3" defer></script>
-  <script src="venues/kraken.js?v=r4-3" defer></script>
-  <script src="venues/coinbase.js?v=r4-3" defer></script>
-  <script src="app.js?v=r4-3" defer></script>
+  <script src="pi-config.js?v=r4-4" defer></script>
+  <script src="venues/registry.js?v=r4-4" defer></script>
+  <script src="venues/okx.js?v=r4-4" defer></script>
+  <script src="venues/kraken.js?v=r4-4" defer></script>
+  <script src="venues/coinbase.js?v=r4-4" defer></script>
+  <script src="app.js?v=r4-4" defer></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ function piCfg() {
 
 /* R4-6: the same value the pages use in ?v=, shown in the footer so a stale tab
    is visible at a glance. */
-const APP_VERSION = "r4-3";
+const APP_VERSION = "r4-4";
 
 const CANDLE_LIMIT = 200;
 const CACHE_TTL_MS = 20000;
@@ -96,7 +96,7 @@ function updateCostHint(v) {
   const venue = v || currentVenue();
   const fee = inputNumber($("feeInput"), 0) || 0;
   const slip = inputNumber($("slipInput"), 0) || 0;
-  el.textContent = t("costHint", venue ? venue.name : "—", fee, slip, t("feeChecked"));
+  el.textContent = t("costHint", venue ? venue.name : "—", fee, slip, feeDateLabel(venue && venue.takerFeeCheckedAt));
 }
 
 function readMult(id, fallback) {
@@ -214,6 +214,9 @@ const I18N = {
     highLbl: "أعلى 24 ساعة",
     lowLbl: "أدنى 24 ساعة",
     volLblQuote: "حجم 24 ساعة (عملة التسعير)",
+    dataBadgeLbl: "بيانات السوق العامة",
+    scannerLbl: "ماسح الفرص",
+    termsLink: "شروط الاستخدام",
     volLblBase: "حجم 24 ساعة (الأصل)",
     venueLbl: "المنصة",
     venueNote: "بيانات من الواجهة العامة للمنصة، بدون مفاتيح ولا حساب.",
@@ -234,9 +237,8 @@ const I18N = {
     neutralNote: "الاتجاه محايد، فزر مراجعة الصفقة معطّل حتى يتضح اتجاه.",
     feeLbl: "رسوم التداول (%)",
     slipLbl: "الانزلاق (%)",
-    costHint: (v, fee, slip, checked) => `رسوم ${num(fee)}% من جدول رسوم ${num(v)} (الشريحة العادية)، وانزلاق ${num(slip)}% تقدير. آخر تحقق: ${checked}. تُخصم من نتيجة الصفقة الورقية.`,
+    costHint: (v, fee, slip, checked) => `رسوم ${num(fee)}% من جدول رسوم ${num(v)} (الشريحة العادية)، وانزلاق ${num(slip)}% تقدير. آخر تحقق لرسوم هذه المنصة: ${checked}. تُخصم من نتيجة الصفقة الورقية.`,
     costWarn: (pct) => `الرسوم تأكل ${num(pct)}% من مسافة الوقف على هذا الإطار.`,
-    feeChecked: "ديسمبر 2026",
     riskRangeWarn: "النسبة المسموحة من 0.1% إلى 10%.",
     riskHighWarn: "فوق 2% للصفقة الواحدة مخاطرة عالية.",
     openRiskLbl: "مخاطرة الصفقات المفتوحة",
@@ -415,6 +417,9 @@ const I18N = {
     highLbl: "24h high",
     lowLbl: "24h low",
     volLblQuote: "24h volume (quote)",
+    dataBadgeLbl: "Public market data",
+    scannerLbl: "Setup scanner",
+    termsLink: "Terms of use",
     volLblBase: "24h volume (base)",
     venueLbl: "Venue",
     venueNote: "Public market data from the venue, no keys, no account.",
@@ -435,9 +440,8 @@ const I18N = {
     neutralNote: "Bias is neutral, so the review button is disabled until a direction appears.",
     feeLbl: "Trading fee (%)",
     slipLbl: "Slippage (%)",
-    costHint: (v, fee, slip, checked) => `${num(fee)}% fee from the published ${num(v)} fee table (standard tier), and ${num(slip)}% slippage as an estimate. Last checked: ${checked}. Both are deducted from the paper result.`,
+    costHint: (v, fee, slip, checked) => `${num(fee)}% fee from the published ${num(v)} fee table (standard tier), and ${num(slip)}% slippage as an estimate. This venue's fee was last checked: ${checked}. Both are deducted from the paper result.`,
     costWarn: (pct) => `Fees eat ${num(pct)}% of the stop distance on this timeframe.`,
-    feeChecked: "December 2026",
     riskRangeWarn: "Allowed range is 0.1% to 10%.",
     riskHighWarn: "Above 2% per trade is high risk.",
     openRiskLbl: "Open positions risk",
@@ -601,6 +605,12 @@ function venueName() {
 function updateVenueBadge() {
   const el = $("dataBadge");
   if (!el) return;
+  if (!currentVenue()) {
+    el.textContent = t("dataBadgeLbl");
+    el.className = "badge";
+    el.removeAttribute("title");
+    return;
+  }
   if (state.fallbackFrom) {
     el.textContent = t("venueFallback", venueName(), state.fallbackFrom);
     el.className = "badge warn";
@@ -651,6 +661,18 @@ function fmtMoney(v) {
 function quoteAmount(v, quote) {
   const abs = fmtMoney(Math.abs(Number(v) || 0));
   return quote ? abs + " " + esc(quote) : "$" + abs;
+}
+
+/* Each venue carries the date its own fee figure was checked, as YYYY-MM or
+   YYYY-MM-DD. The panel prints that date in the current language instead of one
+   shared month that would speak for all three. */
+const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function feeDateLabel(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+  if (!m) return String(iso || "—");
+  const name = (state.lang === "ar" ? MONTHS_AR : MONTHS_EN)[Number(m[2]) - 1] || "";
+  return m[3] ? Number(m[3]) + " " + name + " " + m[1] : name + " " + m[1];
 }
 
 function fmtCompact(v) {
@@ -2655,9 +2677,12 @@ function applyLanguage() {
   });
   $("langBtn").textContent = dict.langBtn;
   if ($("chartCanvas") && typeof dict.chartAria === "string") $("chartCanvas").setAttribute("aria-label", dict.chartAria);
-  if (state.instruments.length) updateVenueBadge();
+  updateVenueBadge();
   updateZoomUi();
-  if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
+  if ($("scannerTitle")) {
+    const v = currentVenue();
+    $("scannerTitle").textContent = v ? t("scanVenue", v.name) : t("scannerLbl");
+  }
   applyEnvLabel();
   const envTag = piCfg().env === "testnet" ? " (Testnet)" : "";
   document.title = state.lang === "ar"
@@ -3085,6 +3110,6 @@ if (document.readyState === "loading") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     analyze, runBacktest, backtestStats, planSizing, firstStopHit, btComboKey, runBacktestFromUi,
-    closePosition, openPaperTrade, checkStops, buildCsv, historyStats, historyGroups, state, I18N
+    closePosition, openPaperTrade, checkStops, buildCsv, historyStats, historyGroups, feeDateLabel, state, I18N
   };
 }

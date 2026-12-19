@@ -335,6 +335,55 @@ console.log("double close");
     ok("the English Pi log line denies server verification", /no server-side verification/.test(app.I18N.en.logPi("x", "Mainnet")));
   }
 
+  /* ---------- R5: each venue's own fee date ---------- */
+  console.log("fee date per venue");
+  {
+    const fs = require("fs");
+    app.state.lang = "ar";
+    ok("a month-only check date reads as a month", app.feeDateLabel("2026-12") === "ديسمبر 2026", app.feeDateLabel("2026-12"));
+    ok("a full date reads as day, month and year", app.feeDateLabel("2026-12-15") === "15 ديسمبر 2026", app.feeDateLabel("2026-12-15"));
+    app.state.lang = "en";
+    ok("the same full date in English", app.feeDateLabel("2026-12-15") === "15 December 2026", app.feeDateLabel("2026-12-15"));
+    app.state.lang = "ar";
+    const hint = app.I18N.ar.costHint("OKX", 0.1, 0.05, app.feeDateLabel("2026-12-15"));
+    ok("the fee hint carries the venue's own date", hint.includes("15 ديسمبر 2026"), hint);
+    for (const v of ["okx", "kraken", "coinbase"]) {
+      const src = fs.readFileSync(path.join(__dirname, "venues", v + ".js"), "utf8");
+      const date = (src.match(/takerFeeCheckedAt:\s*"([^"]+)"/) || [])[1] || "";
+      ok(v + " carries a date the formatter can read", /^\d{4}-\d{2}(-\d{2})?$/.test(date), date);
+    }
+  }
+
+  /* ---------- R5: the documented fees are the adapters' fees ---------- */
+  console.log("documented fees");
+  {
+    const fs = require("fs");
+    const readme = fs.readFileSync(path.join(__dirname, "README.md"), "utf8");
+    for (const v of ["okx", "kraken", "coinbase"]) {
+      const src = fs.readFileSync(path.join(__dirname, "venues", v + ".js"), "utf8");
+      const fee = Number((src.match(/takerFeePct:\s*([0-9.]+)/) || [])[1]);
+      ok("README quotes " + v + "'s adapter fee", readme.includes(fee.toFixed(2) + "%"), fee.toFixed(2));
+    }
+  }
+
+  /* ---------- R5: the five static English fallbacks now translate ---------- */
+  console.log("translated static fallbacks");
+  {
+    const fs = require("fs");
+    for (const [file, ids] of [
+      ["index.html", ["dataBadge", "envBadge", "scannerTitle", "volLblEl", "envSwitch"]],
+      ["testnet/index.html", ["dataBadge", "envBadge", "scannerTitle", "volLblEl", "envSwitch"]]
+    ]) {
+      const html = fs.readFileSync(path.join(__dirname, file), "utf8");
+      for (const id of ids) {
+        const tag = (html.match(new RegExp('<[^>]*id="' + id + '"[^>]*>')) || [])[0] || "";
+        ok(file + ": " + id + " carries a translation key", /data-i18n="/.test(tag), tag.slice(0, 90));
+      }
+      ok(file + " links the terms page", /data-i18n="termsLink"[^>]*href="terms\.html"|href="terms\.html"[^>]*data-i18n="termsLink"/.test(html));
+    }
+    ok("the testnet build ships its own terms page", fs.existsSync(path.join(__dirname, "testnet/terms.html")));
+  }
+
   /* ---------- summary ---------- */
   console.log("");
   if (failures.length) {
