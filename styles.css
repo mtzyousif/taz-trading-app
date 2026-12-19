@@ -237,6 +237,9 @@ canvas#chartCanvas {
 
 /* Trade history */
 .hist-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.hist-group + .hist-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.hist-group-title { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.hist-groups-note { margin-top: 8px; }
 .hist-summary .metric strong { font-size: 0.95rem; }
 .hist-empty { padding: 10px 0; }
 @media (max-width: 430px) {

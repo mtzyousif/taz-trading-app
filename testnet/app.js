@@ -18,7 +18,7 @@ function piCfg() {
 
 /* R4-6: the same value the pages use in ?v=, shown in the footer so a stale tab
    is visible at a glance. */
-const APP_VERSION = "r4-2";
+const APP_VERSION = "r4-3";
 
 const CANDLE_LIMIT = 200;
 const CACHE_TTL_MS = 20000;
@@ -154,7 +154,7 @@ const I18N = {
     assetLbl: "الأصل",
     tfLbl: "الإطار الزمني",
     refreshBtn: "تحديث",
-    piBtn: "تسجيل الدخول بـ Pi",
+    piBtn: "دخول Pi — جلسة محلية",
     statusLoading: "جارٍ تحميل بيانات السوق الحقيقية…",
     chipLevels: "المستويات",
     levelsTitle: "سيناريو تعليمي على البيانات الحالية (الدخول = آخر سعر)، وليس توصية.",
@@ -259,13 +259,16 @@ const I18N = {
     logCsvManual: "المتصفح منع التنزيل والنسخ، فظهر نص CSV في الصفحة لتنسخه يدوياً.",
     logHistCleared: "تم مسح سجل الصفقات المغلقة.",
     csvHint: "نص CSV للنسخ اليدوي",
-    moneyNote: "المبالغ بالدولار الأمريكي. أزواج OKX مقتبسة بـUSDT، وKraken وCoinbase بالدولار، فلا تُجمع نتائج منصتين في رقم واحد.",
+    moneyNote: "كل مبلغ بعملة منصته: أزواج OKX مقتبسة بـUSDT، وKraken وCoinbase بالدولار. ونتائج منصتين لا تُجمع في رقم واحد.",
     chartSummary: (sym, tf, price, bias, sl, tp) => `شارت ${num(sym)} على إطار ${num(tf)}: آخر سعر ${price}، الميل ${bias}، وقف ${sl}، هدف ${tp}.`,
     chartAria: "شارت السعر",
     scanLast: (t2) => `آخر فحص ${num(t2)}`,
     logVenueFallback: (from, to) => `تعذر الوصول إلى ${num(from)}، تم التبديل إلى ${num(to)}.`,
     cachedData: (t2) => `بيانات محفوظة من ${num(t2)} — الشبكة غير متاحة الآن.`,
     histMaxDDLbl: "أقصى تراجع",
+    histGroupTitle: (v, q) => `${num(v)} · ${num(q)}`,
+    histGroupsNote: "كل منصة بعملتها على حدة — لا تُجمع نتائج منصتين في رقم واحد.",
+    histCurveAria: "منحنى النتيجة التراكمية لهذه المنصة",
     disclaimer: "أداة تعليمية. بيانات السوق من الواجهة العامة للمنصة المختارة في الأعلى (OKX أو Kraken أو Coinbase) وبدون تسجيل. لا يتم تنفيذ أي أوامر ولا تُخزَّن مفاتيح المنصات. لا شيء هنا نصيحة مالية.",
     privacyLink: "سياسة الخصوصية",
     trademark: "إن Pi و Pi Network وشعار Pi علامات تجارية لشركة Pi Community Company. Taz Trading غير تابعة لشبكة Pi ولا لشركة Pi Community Company ولا معتمدة أو مدعومة منهما.",
@@ -296,16 +299,16 @@ const I18N = {
     logOpened: (sideKey, name, price, venue) => `صفقة ورقية ${I18N.ar[sideKey] || sideKey} على ${num(name)} (${num(venue)}) عند ${num(price)}.`,
     logClosed: (name, pnl, reasonKey) => `تم إغلاق صفقة ${num(name)} (${I18N.ar[reasonKey] || reasonKey}) — النتيجة ${pnl}.`,
     logCleared: "تم مسح السجل والصفقات الورقية.",
-    logPi: (u, env) => `تم تسجيل الدخول بـ Pi باسم ${num(u)} (${env}).`,
+    logPi: (u, env) => `جلسة Pi محلية باسم ${num(u)} (${env}) — بلا تحقق من جهة الخادم.`,
     logPiOff: "تسجيل الدخول بـ Pi غير متاح في هذه النسخة.",
     logPiFailed: "لم يكتمل تسجيل الدخول بـ Pi.",
     envMainnet: "Mainnet · بلا تنفيذ",
     envTestnet: "Testnet · بلا تنفيذ",
-    envMainnetHint: "اسم هذه النسخة: Mainnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ زر الدخول تجريبي في هذه النسخة. لا توجد أي معاملة Pi، وكل الصفقات ورقية.",
-    envTestnetHint: "اسم هذه النسخة: Testnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi؛ زر الدخول تجريبي في هذه النسخة. لا توجد أي معاملة Pi، ولا تُنقل أي عملة.",
+    envMainnetHint: "اسم هذه النسخة: Mainnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi، فيفتح جلسة محلية غير موثّقة: لا يوجد تحقق من جهة الخادم. لا توجد أي معاملة Pi، وكل الصفقات ورقية.",
+    envTestnetHint: "اسم هذه النسخة: Testnet. الصفحة تحمّل مكتبة Pi من سيرفرات Pi، وزر الدخول ينادي Pi.init ثم Pi.authenticate داخل متصفح Pi، فيفتح جلسة محلية غير موثّقة: لا يوجد تحقق من جهة الخادم. لا توجد أي معاملة Pi، ولا تُنقل أي عملة.",
     goTestnet: "نسخة التجربة (Testnet)",
     goMainnet: "نسخة الإنتاج (Mainnet)",
-    piSignedIn: (u) => `Pi: ${u}`,
+    piSignedIn: (u) => `Pi: ${u} · جلسة محلية`,
     piUnavailable: "Pi غير متاح هنا",
     noData: "لا توجد بيانات كافية لهذا الإطار. جرّب إطاراً آخر أو اضغط تحديث.",
     riskInvalid: "أدخل رأس مال ونسبة مخاطرة أكبر من صفر.",
@@ -315,6 +318,9 @@ const I18N = {
     piBtnSoon: "دخول Pi (قريباً)",
     piSoonHint: "تسجيل الدخول بـ Pi غير متاح في هذه النسخة. التطبيق يعمل ببيانات السوق العامة وبدون حساب.",
     venuePublic: (v) => `${num(v)} · بيانات عامة`,
+    venueFallback: (active, own) => `${num(active)} · بديل مؤقت — منصتك ${num(own)}`,
+    venueFallbackHint: "تعذّر الوصول إلى منصتك، فالبيانات المعروضة الآن من منصة أخرى. اختيار منصة من القائمة يلغي هذا.",
+    piLocalHint: "الجلسة محلية على هذا الجهاز فقط، ولا يتحقق منها أي خادم. الاسم يُحفظ في سجل النشاط هنا.",
     clearBtn: "مسح النشاط",
     logTitle: "سجل النشاط",
     histTitle: "سجل الصفقات الورقية",
@@ -349,7 +355,7 @@ const I18N = {
     assetLbl: "Asset",
     tfLbl: "Timeframe",
     refreshBtn: "Refresh",
-    piBtn: "Sign in with Pi",
+    piBtn: "Pi sign-in — local session",
     statusLoading: "Loading live market data…",
     chipLevels: "Levels",
     levelsTitle: "Educational scenario on the current data (entry = last price), not a recommendation.",
@@ -454,13 +460,16 @@ const I18N = {
     logCsvManual: "The browser blocked download and clipboard, so the CSV text is shown on the page to copy by hand.",
     logHistCleared: "Cleared the closed-trade history.",
     csvHint: "CSV text for manual copy",
-    moneyNote: "Amounts are in US dollars. OKX pairs quote in USDT while Kraken and Coinbase quote in USD, so results from two venues are not one number.",
+    moneyNote: "Every amount is in its venue's quote currency: OKX pairs quote in USDT, Kraken and Coinbase quote in USD, and results from two venues are not one number.",
     chartSummary: (sym, tf, price, bias, sl, tp) => `${sym} chart on ${tf}: last price ${price}, bias ${bias}, stop ${sl}, target ${tp}.`,
     chartAria: "Price chart",
     scanLast: (t2) => `Last scan ${num(t2)}`,
     logVenueFallback: (from, to) => `${from} could not be reached, switched to ${to}.`,
     cachedData: (t2) => `Saved data from ${num(t2)} - the network is unavailable right now.`,
     histMaxDDLbl: "Max drawdown",
+    histGroupTitle: (v, q) => `${v} · ${q}`,
+    histGroupsNote: "Each venue in its own quote currency — results from two venues are never added together.",
+    histCurveAria: "Cumulative result for this venue",
     disclaimer: "Educational tool. Market data comes from the public market API of the venue selected in the header (OKX, Kraken or Coinbase), unauthenticated. No orders are placed, no exchange keys are stored. Nothing here is financial advice.",
     privacyLink: "Privacy policy",
     trademark: "Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company. Taz Trading is not affiliated with, endorsed by, or sponsored by Pi Network or Pi Community Company.",
@@ -491,16 +500,16 @@ const I18N = {
     logOpened: (sideKey, name, price, venue) => `Opened paper ${I18N.en[sideKey] || sideKey} on ${name} (${venue}) at ${price}.`,
     logClosed: (name, pnl, reasonKey) => `Closed paper trade on ${name} (${I18N.en[reasonKey] || reasonKey}) — result ${pnl}.`,
     logCleared: "Cleared the log and all paper trades.",
-    logPi: (u, env) => `Signed in with Pi as ${u} (${env}).`,
+    logPi: (u, env) => `Local Pi session as ${u} (${env}) — no server-side verification.`,
     logPiOff: "Pi sign-in is not available in this build.",
     logPiFailed: "Pi sign-in did not complete.",
     envMainnet: "Mainnet · no execution",
     envTestnet: "Testnet · no execution",
-    envMainnetHint: "This build is labelled Mainnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; the sign-in button is experimental in this build. There is no Pi payment, and every trade is paper.",
-    envTestnetHint: "This build is labelled Testnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser; the sign-in button is experimental in this build. There is no Pi payment and no coins move.",
+    envMainnetHint: "This build is labelled Mainnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser, which opens a local, unverified session: no server checks it. There is no Pi payment, and every trade is paper.",
+    envTestnetHint: "This build is labelled Testnet. The page loads the Pi SDK from Pi's servers, and the sign-in button calls Pi.init then Pi.authenticate inside Pi Browser, which opens a local, unverified session: no server checks it. There is no Pi payment and no coins move.",
     goTestnet: "Testnet version",
     goMainnet: "Mainnet version",
-    piSignedIn: (u) => `Pi: ${u}`,
+    piSignedIn: (u) => `Pi: ${u} · local session`,
     piUnavailable: "Pi unavailable here",
     noData: "Not enough candles for this timeframe. Try another timeframe or press refresh.",
     riskInvalid: "Enter capital and a risk percentage above zero.",
@@ -510,6 +519,9 @@ const I18N = {
     piBtnSoon: "Pi sign-in (soon)",
     piSoonHint: "Pi sign-in is not available in this build. The app runs on public market data with no account.",
     venuePublic: (v) => `${v} · public data`,
+    venueFallback: (active, own) => `${active} · temporary stand-in — your venue is ${own}`,
+    venueFallbackHint: "Your venue could not be reached, so the data on screen comes from another one. Picking a venue from the list clears this.",
+    piLocalHint: "The session is local to this device only and no server verifies it. The name is kept in the activity log here.",
     clearBtn: "Clear log",
     logTitle: "Activity log",
     histTitle: "Paper trade history",
@@ -556,6 +568,7 @@ const state = {
   log: [],
   piUser: null,
   lastGoodAt: null,
+  fallbackFrom: null,
   statusMeta: null,
   scanRows: [],
   loading: false
@@ -581,6 +594,22 @@ function currentVenue() {
 function venueName() {
   const v = currentVenue();
   return v ? v.name : "—";
+}
+
+/* The venue badge carries the stand-in state: when the app switched venue on its
+   own, the badge says so and names the venue the user actually picked. */
+function updateVenueBadge() {
+  const el = $("dataBadge");
+  if (!el) return;
+  if (state.fallbackFrom) {
+    el.textContent = t("venueFallback", venueName(), state.fallbackFrom);
+    el.className = "badge warn";
+    el.title = t("venueFallbackHint");
+    return;
+  }
+  el.textContent = t("venuePublic", venueName());
+  el.className = "badge";
+  el.removeAttribute("title");
 }
 
 /* ---------------- helpers ---------------- */
@@ -615,6 +644,13 @@ function fmtPrice(v, dec) {
 function fmtMoney(v) {
   if (!Number.isFinite(v)) return "—";
   return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/* An amount always carries the currency it is in: a USDT result and a USD result
+   are not the same number, and a bare $ hides which one this is. */
+function quoteAmount(v, quote) {
+  const abs = fmtMoney(Math.abs(Number(v) || 0));
+  return quote ? abs + " " + esc(quote) : "$" + abs;
 }
 
 function fmtCompact(v) {
@@ -1694,7 +1730,7 @@ function renderPositions() {
       <td class="${p.side === "long" ? "pos" : "neg"}">${p.side === "long" ? t("sideLong") : t("sideShort")}</td>
       <td class="num">${fmtPrice(p.entry)}</td>
       <td class="num">${fmtPrice(mark)}</td>
-      <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}</td>
+      <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}${quoteAmount(pnl, p.quote)}</td>
       <td><button class="btn-ghost" type="button" data-close="${p.id}">${t("closeBtn")}</button></td>
     `;
     body.appendChild(tr);
@@ -2080,8 +2116,8 @@ async function refreshMarks() {
 }
 
 /* ---------------- paper trade history ---------------- */
-function historyStats() {
-  const h = (state.history || []).slice().reverse();
+function historyStats(list) {
+  const h = (Array.isArray(list) ? list : (state.history || [])).slice().reverse();
   const wins = h.filter((x) => Number(x.pnl) > 0).length;
   const decided = h.filter((x) => Number(x.pnl) !== 0).length;
   const net = h.reduce((sum, x) => sum + (Number(x.pnl) || 0), 0);
@@ -2099,14 +2135,34 @@ function historyStats() {
   return { count: h.length, wins, net, winRate: decided ? Math.round((wins / decided) * 100) : null, avgR, maxDD, curve };
 }
 
+/* A venue and its quote currency are the unit of account: a USDT result from OKX
+   and a USD result from Kraken are not one number. Each group carries its own
+   summary, so a tile can only ever describe a single venue. */
+function historyGroups() {
+  const h = state.history || [];
+  const order = [];
+  const map = new Map();
+  h.forEach((x) => {
+    const venue = x.venueName || "—";
+    const quote = x.quote || "—";
+    const key = venue + "|" + quote;
+    if (!map.has(key)) { map.set(key, { venue, quote, trades: [] }); order.push(key); }
+    map.get(key).trades.push(x);
+  });
+  return order.map((key) => {
+    const g = map.get(key);
+    g.stats = historyStats(g.trades);
+    return g;
+  });
+}
+
 function dateTimeStr(ts) {
   const locale = state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   const d = new Date(ts);
   return d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
-function drawEquityCurve(curve) {
-  const svg = $("histCurve");
+function drawEquityCurve(svg, curve) {
   if (!svg) return;
   /* SVGElement is not an HTMLElement, so the .hidden property does not touch the
      attribute here; toggle the attribute itself. */
@@ -2128,19 +2184,45 @@ function drawEquityCurve(curve) {
     '<polyline fill="none" stroke="#10b981" stroke-width="1.6" points="' + pts.join(" ") + '" />';
 }
 
+/* One summary block per venue and quote. Two quote currencies are never added
+   into one figure, so the tiles describe one venue each. */
+function renderHistorySummary() {
+  const wrap = $("histSummary");
+  if (!wrap) return;
+  const groups = historyGroups();
+  if (!groups.length) { wrap.innerHTML = ""; return; }
+  const showTitles = groups.length > 1;
+  wrap.innerHTML = groups.map((g, i) => {
+    const st = g.stats;
+    const unit = g.quote && g.quote !== "—" ? " " + esc(g.quote) : "";
+    const net = st.count ? (st.net >= 0 ? "+" : "-") + fmtMoney(Math.abs(st.net)) + unit : "—";
+    const netCls = st.count ? (st.net >= 0 ? " pos" : " neg") : "";
+    const win = st.winRate === null ? "—" : st.winRate + "%";
+    const avgR = st.avgR === null ? "—" : (st.avgR >= 0 ? "+" : "") + st.avgR.toFixed(2) + "R";
+    const dd = st.count ? fmtMoney(st.maxDD) + unit : "—";
+    const title = showTitles ? `<div class="hist-group-title">${esc(t("histGroupTitle", g.venue, g.quote))}</div>` : "";
+    return `<div class="hist-group">${title}
+      <div class="hist-summary">
+        <div class="metric"><span class="muted">${esc(t("histClosedLbl"))}</span><strong class="num">${st.count}</strong></div>
+        <div class="metric"><span class="muted">${esc(t("histWinLbl"))}</span><strong class="num">${win}</strong></div>
+        <div class="metric"><span class="muted">${esc(t("histPnlLbl"))}</span><strong class="num${netCls}">${net}</strong></div>
+        <div class="metric"><span class="muted">${esc(t("histAvgRLbl"))}</span><strong class="num">${avgR}</strong></div>
+        <div class="metric"><span class="muted">${esc(t("histMaxDDLbl"))}</span><strong class="num">${dd}</strong></div>
+      </div>
+      ${st.curve.length > 1 ? `<svg class="hist-curve" role="img" aria-label="${esc(t("histCurveAria"))}" data-curve="${i}"></svg>` : ""}
+    </div>`;
+  }).join("") + (showTitles ? `<p class="muted small hist-groups-note">${esc(t("histGroupsNote"))}</p>` : "");
+  wrap.querySelectorAll("svg[data-curve]").forEach((svg) => {
+    const g = groups[Number(svg.getAttribute("data-curve"))];
+    if (g) drawEquityCurve(svg, g.stats.curve);
+  });
+}
+
 function renderHistory() {
   const body = $("histBody");
   if (!body) return;
   const h = state.history || [];
-  const st = historyStats();
-  $("histCount").textContent = String(st.count);
-  $("histWin").textContent = st.winRate === null ? "—" : st.winRate + "%";
-  const pnlEl = $("histPnl");
-  pnlEl.textContent = st.count ? (st.net >= 0 ? "+$" : "-$") + fmtMoney(Math.abs(st.net)) : "—";
-  pnlEl.className = "num" + (st.count ? (st.net >= 0 ? " pos" : " neg") : "");
-  if ($("histAvgR")) $("histAvgR").textContent = st.avgR === null ? "—" : (st.avgR >= 0 ? "+" : "") + st.avgR.toFixed(2) + "R";
-  if ($("histMaxDD")) $("histMaxDD").textContent = st.count ? "$" + fmtMoney(st.maxDD) : "—";
-  drawEquityCurve(st.curve);
+  renderHistorySummary();
   $("histWrap").hidden = !h.length;
   $("histEmpty").hidden = !!h.length;
   body.innerHTML = "";
@@ -2153,7 +2235,7 @@ function renderHistory() {
       <td class="${x.side === "long" ? "pos" : "neg"}">${x.side === "long" ? t("sideLong") : t("sideShort")}</td>
       <td class="num">${fmtPrice(x.entry)}</td>
       <td class="num">${fmtPrice(x.exit)}</td>
-      <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}$${fmtMoney(Math.abs(pnl))}</td>
+      <td class="${pnl >= 0 ? "pos" : "neg"} num">${pnl >= 0 ? "+" : "-"}${quoteAmount(pnl, x.quote)}</td>
     `;
     body.appendChild(tr);
   });
@@ -2365,6 +2447,8 @@ async function loadVenue(venueId, opts) {
      move the user to another venue for good, so only a real pick is stored. */
   if (!auto) {
     try { localStorage.setItem(STORE_VENUE, venueId); } catch (e) { /* ignore */ }
+    /* A real pick is the user's own venue again, so the stand-in notice goes. */
+    state.fallbackFrom = null;
   }
 
   state.instruments = await loadInstruments(venueId);
@@ -2398,7 +2482,7 @@ async function loadVenue(venueId, opts) {
 
   applyVenueCostDefaults(v);
   if ($("venueSelect")) $("venueSelect").value = venueId;
-  if ($("dataBadge")) $("dataBadge").textContent = t("venuePublic", venueName());
+  updateVenueBadge();
   if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
 
   state.candles = [];
@@ -2537,6 +2621,7 @@ async function loadMarket(userTriggered) {
       const fallback = nextVenueId();
       if (fallback && !state.fallbackTried) {
         state.fallbackTried = true;
+        state.fallbackFrom = state.fallbackFrom || venueName();
         addLog("logVenueFallback", venueName(), venueById(fallback).name);
         addLog("logVenueAutoSwitch", venueById(fallback).name);
         loadVenue(fallback, { auto: true });
@@ -2570,7 +2655,7 @@ function applyLanguage() {
   });
   $("langBtn").textContent = dict.langBtn;
   if ($("chartCanvas") && typeof dict.chartAria === "string") $("chartCanvas").setAttribute("aria-label", dict.chartAria);
-  if ($("dataBadge") && state.instruments.length) $("dataBadge").textContent = t("venuePublic", venueName());
+  if (state.instruments.length) updateVenueBadge();
   updateZoomUi();
   if ($("scannerTitle")) $("scannerTitle").textContent = t("scanVenue", venueName());
   applyEnvLabel();
@@ -2735,14 +2820,14 @@ function updatePiButton() {
     btn.textContent = t("piSignedIn", state.piUser);
     btn.className = "btn-pi";
     btn.setAttribute("aria-disabled", "false");
-    btn.removeAttribute("title");
+    btn.title = t("piLocalHint");
     return;
   }
   if (piAvailable()) {
     btn.textContent = t("piBtn");
     btn.className = "btn-pi";
     btn.setAttribute("aria-disabled", "false");
-    btn.removeAttribute("title");
+    btn.title = t("piLocalHint");
     return;
   }
   btn.textContent = t("piBtnSoon");
@@ -3000,6 +3085,6 @@ if (document.readyState === "loading") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     analyze, runBacktest, backtestStats, planSizing, firstStopHit, btComboKey, runBacktestFromUi,
-    closePosition, openPaperTrade, checkStops, buildCsv, state, I18N
+    closePosition, openPaperTrade, checkStops, buildCsv, historyStats, historyGroups, state, I18N
   };
 }

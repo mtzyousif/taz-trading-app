@@ -15,11 +15,11 @@
   <meta name="twitter:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
   <meta property="og:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
   <link rel="canonical" href="https://mtzyousif.github.io/" />
-  <link rel="icon" href="favicon.svg?v=r4-2" type="image/svg+xml" />
-  <link rel="icon" href="favicon-32.png?v=r4-2" sizes="32x32" type="image/png" />
-  <link rel="icon" href="favicon-16.png?v=r4-2" sizes="16x16" type="image/png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=r4-2" />
-  <link rel="stylesheet" href="styles.css?v=r4-2" />
+  <link rel="icon" href="favicon.svg?v=r4-3" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png?v=r4-3" sizes="32x32" type="image/png" />
+  <link rel="icon" href="favicon-16.png?v=r4-3" sizes="16x16" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=r4-3" />
+  <link rel="stylesheet" href="styles.css?v=r4-3" />
   <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
 </head>
 <body>
@@ -27,7 +27,7 @@
 
   <header class="topbar">
     <div class="brand">
-      <img class="brand-mark" src="header-mark.svg?v=r4-2" alt="" width="24" height="24" aria-hidden="true" />
+      <img class="brand-mark" src="header-mark.svg?v=r4-3" alt="" width="24" height="24" aria-hidden="true" />
       <span>Taz Trading</span>
       <span class="badge" id="dataBadge">Public market data</span>
       <span class="badge warn" data-i18n="paperBadge">تداول ورقي</span>
@@ -53,7 +53,7 @@
 
       <button id="refreshBtn" class="btn-primary" type="button" data-i18n="refreshBtn">تحديث</button>
       <button id="langBtn" class="btn-lang" type="button">English</button>
-      <button id="piBtn" class="btn-pi btn-soon" type="button" aria-disabled="true" data-i18n="piBtn">تسجيل الدخول بـ Pi</button>
+      <button id="piBtn" class="btn-pi btn-soon" type="button" aria-disabled="true" data-i18n="piBtn">دخول Pi — جلسة محلية</button>
     </div>
   </header>
 
@@ -178,14 +178,9 @@
             <button id="clearHistBtn" class="btn-ghost" type="button" data-i18n="clearHistBtn">مسح السجل</button>
           </div>
         </div>
-        <div class="hist-summary">
-          <div class="metric"><span class="muted" data-i18n="histClosedLbl">صفقات مغلقة</span><strong id="histCount" class="num">0</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histWinLbl">نسبة الربح</span><strong id="histWin" class="num">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histPnlLbl">صافي الربح/الخسارة</span><strong id="histPnl" class="num">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histAvgRLbl">متوسط R</span><strong id="histAvgR" class="num">—</strong></div>
-          <div class="metric"><span class="muted" data-i18n="histMaxDDLbl">أقصى تراجع</span><strong id="histMaxDD" class="num">—</strong></div>
-        </div>
-        <svg id="histCurve" class="hist-curve" hidden role="img" aria-label="Cumulative paper P&amp;L"></svg>
+        <!-- One block per venue and quote, built by renderHistorySummary(); the
+             tiles must never add two quote currencies into one number. -->
+        <div id="histSummary"></div>
         <div class="table-wrap" id="histWrap" hidden>
           <table class="scan-table" id="histTable">
             <thead>
@@ -267,7 +262,7 @@
         <p id="levWarn" class="warn-note" data-i18n="levWarn" hidden>قيمة المركز أكبر من رأس المال: هذه الخطة تفترض رافعة مالية.</p>
         <div class="kv"><span class="muted" data-i18n="openRiskLbl">مخاطرة الصفقات المفتوحة</span><strong id="openRiskVal" class="num">—</strong></div>
         <p id="riskCapWarn" class="warn-note" data-i18n="riskCapWarn" hidden>مجموع مخاطرة الصفقات المفتوحة يتجاوز 6% من رأس المال.</p>
-        <p class="muted small" data-i18n="moneyNote">المبالغ بالدولار الأمريكي. أزواج OKX مقتبسة بـUSDT، وKraken وCoinbase بالدولار، فلا تُجمع نتائج منصتين في رقم واحد.</p>
+        <p class="muted small" data-i18n="moneyNote">كل مبلغ بعملة منصته: أزواج OKX مقتبسة بـUSDT، وKraken وCoinbase بالدولار. ونتائج منصتين لا تُجمع في رقم واحد.</p>
         <p id="neutralNote" class="warn-note" data-i18n="neutralNote" hidden>الاتجاه محايد، فزر مراجعة الصفقة معطّل حتى يتضح اتجاه.</p>
         <button id="openApproveBtn" class="btn-exec" type="button" data-i18n="execBtn">مراجعة صفقة ورقية</button>
         <p class="muted small" data-i18n="execNote">تداول ورقي فقط: لا يُرسل أي أمر لأي منصة ولا تُخزَّن أي مفاتيح.</p>
@@ -318,11 +313,11 @@
     </div>
   </div>
 
-  <script src="pi-config.js?v=r4-2" defer></script>
-  <script src="venues/registry.js?v=r4-2" defer></script>
-  <script src="venues/okx.js?v=r4-2" defer></script>
-  <script src="venues/kraken.js?v=r4-2" defer></script>
-  <script src="venues/coinbase.js?v=r4-2" defer></script>
-  <script src="app.js?v=r4-2" defer></script>
+  <script src="pi-config.js?v=r4-3" defer></script>
+  <script src="venues/registry.js?v=r4-3" defer></script>
+  <script src="venues/okx.js?v=r4-3" defer></script>
+  <script src="venues/kraken.js?v=r4-3" defer></script>
+  <script src="venues/coinbase.js?v=r4-3" defer></script>
+  <script src="app.js?v=r4-3" defer></script>
 </body>
 </html>

@@ -301,6 +301,40 @@ console.log("double close");
     }
   }
 
+  /* ---------- R5: the history summary never mixes venues ---------- */
+  console.log("history summary");
+  {
+    app.state.history = [
+      { name: "BTC/USD", venueName: "Kraken", quote: "USD", pnl: 20, riskAmt: 10, closedAt: 3 },
+      { name: "ETH/USDT", venueName: "OKX", quote: "USDT", pnl: -10, riskAmt: 10, closedAt: 2 },
+      { name: "BTC/USDT", venueName: "OKX", quote: "USDT", pnl: 10, riskAmt: 10, closedAt: 1 }
+    ];
+    const groups = app.historyGroups();
+    ok("two venues and two quotes make two groups", groups.length === 2, String(groups.length));
+    const okx = groups.find((g) => g.venue === "OKX");
+    ok("a group holds only its own venue", !!okx && okx.trades.every((x) => x.venueName === "OKX"), String(okx && okx.trades.length));
+    ok("the OKX group nets its own two trades", near(okx.stats.net, 0), String(okx.stats.net));
+    ok("the Kraken group nets its own trade", near(groups.find((g) => g.venue === "Kraken").stats.net, 20));
+    ok("a group's max drawdown comes from its own trades", okx.stats.maxDD === 10, String(okx.stats.maxDD));
+    ok("historyStats() with no argument still reads the whole log", app.historyStats().count === 3, String(app.historyStats().count));
+  }
+
+  /* ---------- R5: fallback provenance ---------- */
+  console.log("fallback provenance");
+  {
+    const label = app.I18N.ar.venueFallback("Kraken", "OKX");
+    ok("the badge names the stand-in and the user's own venue", label.includes("Kraken") && label.includes("OKX"), label);
+    ok("the English badge says it is temporary", /temporary stand-in/.test(app.I18N.en.venueFallback("Kraken", "OKX")));
+  }
+
+  /* ---------- R5: the Pi sign-in is described as a local session ---------- */
+  console.log("pi wording");
+  {
+    ok("the Pi button says it is a local session", /جلسة محلية/.test(app.I18N.ar.piBtn), app.I18N.ar.piBtn);
+    ok("the Pi log line denies server verification", /بلا تحقق/.test(app.I18N.ar.logPi("x", "Mainnet")), app.I18N.ar.logPi("x", "Mainnet"));
+    ok("the English Pi log line denies server verification", /no server-side verification/.test(app.I18N.en.logPi("x", "Mainnet")));
+  }
+
   /* ---------- summary ---------- */
   console.log("");
   if (failures.length) {
