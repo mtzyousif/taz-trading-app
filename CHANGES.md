@@ -135,3 +135,37 @@ Baseline `7043493`. Same four fixes in `taz-trading-app` and in the deployed roo
 | R4-6 follow-up | The build label is `r4-2`, so the changed `app.js` and `venues/okx.js` are not served from a browser cache holding `?v=r4-1`. | `app.js`, `index.html`, `testnet/*` |
 
 `node test.js`: 45 checks pass, unchanged.
+
+---
+
+# CHANGES — round five (Gemini's second pass on the review report)
+
+Baseline `fc92cbc`. Every change is in `taz-trading-app` (source of truth) and copied
+into the deployed root of `mtzyousif.github.io`, including the `/testnet/` copy.
+
+| Item | What changed | Where |
+| --- | --- | --- |
+| R6-1 | Each adapter declares `takerFeeBasis` (`verified` or `estimated`). The risk panel prints it in brackets after the check date, inside the existing cost line, so a figure that was never read from the venue's own table cannot read as a check. Kraken is verified; Coinbase is an estimate (its table is behind a sign-in); OKX is an estimate (the rate is carried from round three and the fee page served the US entity's table). | `venues/*.js`, `app.js` `feeBasisLabel`, `costHint`, `costHintText` |
+| R6-2 | A failed fetch that falls back to the candles saved earlier in the session, or to the last good data, now renders as a notice in amber instead of the red error style. Red is kept for a fetch that failed with nothing to show, and for the no-history case. `setStatus` derives the level from the message key through `statusLevel()`. | `app.js` `setStatus`, `refreshStatusText`, `statusLevel`; no CSS change, `.statusbar.notice` already existed |
+| R6-3 | A test scans the served pages, the literals `app.js` writes into the page, and the Arabic dictionary for Latin text with no translation key, against a short allowlist of technical terms. It found two strings the five-element check missed and one attribute set that was English for screen readers, all now translated. | `test.js`, `index.html`, `testnet/index.html`, `app.js` i18n |
+| R6-3a | `Skip to content` and the `noscript` message were English with no key. Both now carry `data-i18n` with Arabic static text. | `index.html`, `testnet/index.html` |
+| R6-3b | The venue, asset and timeframe selects, the indicators group, the zoom group, the three zoom buttons, the chart canvas and the CSV box carried English `aria-label`/`title` text. All are now Arabic with `data-i18n-aria` keys, so `applyLanguage` keeps them in step. | `index.html`, `testnet/index.html`, `app.js` i18n |
+| R6-4 | `privacy.html` and `terms.html` link to each other in both directions, in both builds. The README line that said Terms was not linked from the footer is corrected, and the fee section documents the verified/estimated marker. | `privacy.html`, `terms.html`, `testnet/*`, `README.md` |
+| R6-5 | Build label `r4-5`, so the changed `app.js`, pages and styles are not served from a cache holding `?v=r4-4`. | `app.js`, `index.html`, `testnet/index.html` |
+
+`node test.js`: 117 checks pass (45 before).
+
+Mutation checks, run before committing:
+
+- add `<p>Beta build</p>` to `index.html` ⇒ "index.html has no Latin text without a
+  translation key" fails and names `beta build`;
+- add `$("x").textContent = "Loading data now";` to `app.js` ⇒ "app.js writes no
+  untranslated literal into the page" fails and names the line;
+- paste an English sentence into `I18N.ar` ⇒ "the Arabic dictionary holds no English
+  prose" fails;
+- drop `takerFeeBasis` from `coinbase.js` ⇒ "coinbase is an estimate because its table
+  was not read" fails;
+- pass `true` for `cachedData` without `statusLevel` ⇒ "the cached line is a notice,
+  not an error" fails;
+- misspell a key inside a `t("...")` call ⇒ "every t(\"key\") call names a key that
+  exists" fails.

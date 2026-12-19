@@ -18,7 +18,7 @@ function piCfg() {
 
 /* R4-6: the same value the pages use in ?v=, shown in the footer so a stale tab
    is visible at a glance. */
-const APP_VERSION = "r4-4";
+const APP_VERSION = "r4-5";
 
 const CANDLE_LIMIT = 200;
 const CACHE_TTL_MS = 20000;
@@ -90,13 +90,17 @@ function applyVenueCostDefaults(v) {
   updateCostHint(v);
 }
 
-function updateCostHint(v) {
-  const el = $("costHint");
-  if (!el) return;
+function costHintText(v) {
   const venue = v || currentVenue();
   const fee = inputNumber($("feeInput"), 0) || 0;
   const slip = inputNumber($("slipInput"), 0) || 0;
-  el.textContent = t("costHint", venue ? venue.name : "—", fee, slip, feeDateLabel(venue && venue.takerFeeCheckedAt));
+  return t("costHint", venue ? venue.name : "—", fee, slip, feeDateLabel(venue && venue.takerFeeCheckedAt), feeBasisLabel(venue && venue.takerFeeBasis));
+}
+
+function updateCostHint(v) {
+  const el = $("costHint");
+  if (!el) return;
+  el.textContent = costHintText(v);
 }
 
 function readMult(id, fallback) {
@@ -237,7 +241,7 @@ const I18N = {
     neutralNote: "الاتجاه محايد، فزر مراجعة الصفقة معطّل حتى يتضح اتجاه.",
     feeLbl: "رسوم التداول (%)",
     slipLbl: "الانزلاق (%)",
-    costHint: (v, fee, slip, checked) => `رسوم ${num(fee)}% من جدول رسوم ${num(v)} (الشريحة العادية)، وانزلاق ${num(slip)}% تقدير. آخر تحقق لرسوم هذه المنصة: ${checked}. تُخصم من نتيجة الصفقة الورقية.`,
+    costHint: (v, fee, slip, checked, basis) => `رسوم ${num(fee)}% من جدول رسوم ${num(v)} (الشريحة العادية)، وانزلاق ${num(slip)}% تقدير. آخر تحقق لرسوم هذه المنصة: ${checked}${basis ? ` (${basis})` : ""}. تُخصم من نتيجة الصفقة الورقية.`,
     costWarn: (pct) => `الرسوم تأكل ${num(pct)}% من مسافة الوقف على هذا الإطار.`,
     riskRangeWarn: "النسبة المسموحة من 0.1% إلى 10%.",
     riskHighWarn: "فوق 2% للصفقة الواحدة مخاطرة عالية.",
@@ -264,6 +268,11 @@ const I18N = {
     moneyNote: "كل مبلغ بعملة منصته: أزواج OKX مقتبسة بـUSDT، وKraken وCoinbase بالدولار. ونتائج منصتين لا تُجمع في رقم واحد.",
     chartSummary: (sym, tf, price, bias, sl, tp) => `شارت ${num(sym)} على إطار ${num(tf)}: آخر سعر ${price}، الميل ${bias}، وقف ${sl}، هدف ${tp}.`,
     chartAria: "شارت السعر",
+    skipLink: "تخطَّ إلى المحتوى",
+    noscriptMsg: "هذا التطبيق يحتاج JavaScript لتحميل بيانات السوق ورسم الشارت. فعّل JavaScript ثم أعد التحميل.",
+    indicatorsLbl: "المؤشرات",
+    zoomGroupLbl: "تكبير الشارت",
+    csvBoxLbl: "تصدير CSV",
     scanLast: (t2) => `آخر فحص ${num(t2)}`,
     logVenueFallback: (from, to) => `تعذر الوصول إلى ${num(from)}، تم التبديل إلى ${num(to)}.`,
     cachedData: (t2) => `بيانات محفوظة من ${num(t2)} — الشبكة غير متاحة الآن.`,
@@ -440,7 +449,7 @@ const I18N = {
     neutralNote: "Bias is neutral, so the review button is disabled until a direction appears.",
     feeLbl: "Trading fee (%)",
     slipLbl: "Slippage (%)",
-    costHint: (v, fee, slip, checked) => `${num(fee)}% fee from the published ${num(v)} fee table (standard tier), and ${num(slip)}% slippage as an estimate. This venue's fee was last checked: ${checked}. Both are deducted from the paper result.`,
+    costHint: (v, fee, slip, checked, basis) => `${num(fee)}% fee from the published ${num(v)} fee table (standard tier), and ${num(slip)}% slippage as an estimate. This venue's fee was last checked: ${checked}${basis ? ` (${basis})` : ""}. Both are deducted from the paper result.`,
     costWarn: (pct) => `Fees eat ${num(pct)}% of the stop distance on this timeframe.`,
     riskRangeWarn: "Allowed range is 0.1% to 10%.",
     riskHighWarn: "Above 2% per trade is high risk.",
@@ -467,6 +476,11 @@ const I18N = {
     moneyNote: "Every amount is in its venue's quote currency: OKX pairs quote in USDT, Kraken and Coinbase quote in USD, and results from two venues are not one number.",
     chartSummary: (sym, tf, price, bias, sl, tp) => `${sym} chart on ${tf}: last price ${price}, bias ${bias}, stop ${sl}, target ${tp}.`,
     chartAria: "Price chart",
+    skipLink: "Skip to content",
+    noscriptMsg: "This app needs JavaScript to load market data and draw the chart. Enable JavaScript and reload.",
+    indicatorsLbl: "Indicators",
+    zoomGroupLbl: "Chart zoom",
+    csvBoxLbl: "CSV export",
     scanLast: (t2) => `Last scan ${num(t2)}`,
     logVenueFallback: (from, to) => `${from} could not be reached, switched to ${to}.`,
     cachedData: (t2) => `Saved data from ${num(t2)} - the network is unavailable right now.`,
@@ -673,6 +687,16 @@ function feeDateLabel(iso) {
   if (!m) return String(iso || "—");
   const name = (state.lang === "ar" ? MONTHS_AR : MONTHS_EN)[Number(m[2]) - 1] || "";
   return m[3] ? Number(m[3]) + " " + name + " " + m[1] : name + " " + m[1];
+}
+
+/* A date next to a fee reads as a check that happened, so the panel also says what
+   kind of figure it is. "verified" means it was read from the venue's own published
+   table; "estimated" means it was not (a table behind a sign-in, or a rate carried
+   over from an earlier round). An adapter that declares neither gets no marker. */
+function feeBasisLabel(basis) {
+  if (basis === "verified") return state.lang === "ar" ? "مؤكَّد" : "verified";
+  if (basis === "estimated") return state.lang === "ar" ? "تقديري" : "estimate";
+  return "";
 }
 
 function fmtCompact(v) {
@@ -2518,19 +2542,30 @@ async function loadVenue(venueId, opts) {
 }
 
 /* ---------------- main load ---------------- */
+/* A status line is red only when the fetch failed and there is nothing to show.
+   Cached and stale readings are notices: the numbers on screen are real, just old. */
+const STATUS_NOTICES = ["cachedData", "statusStale"];
+function statusLevel(key, isError) {
+  if (key && STATUS_NOTICES.indexOf(key) !== -1) return "notice";
+  return isError ? "error" : "ok";
+}
+
 function setStatus(text, isError, meta) {
   const bar = $("statusBar");
+  const level = statusLevel(meta && meta.key, !!isError);
   $("statusText").textContent = text;
-  bar.classList.toggle("error", !!isError);
-  bar.classList.remove("notice");
-  if (meta) state.statusMeta = { key: meta.key, args: meta.args || [], isError: !!isError };
+  bar.classList.toggle("error", level === "error");
+  bar.classList.toggle("notice", level === "notice");
+  if (meta) state.statusMeta = { key: meta.key, args: meta.args || [], isError: level === "error", level };
 }
 
 function refreshStatusText() {
   const meta = state.statusMeta;
   if (!meta) return;
   $("statusText").textContent = t(meta.key, ...meta.args);
-  $("statusBar").classList.toggle("error", !!meta.isError);
+  const level = meta.level || statusLevel(meta.key, !!meta.isError);
+  $("statusBar").classList.toggle("error", level === "error");
+  $("statusBar").classList.toggle("notice", level === "notice");
 }
 
 function setFreshness(mode) {
@@ -3110,6 +3145,7 @@ if (document.readyState === "loading") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     analyze, runBacktest, backtestStats, planSizing, firstStopHit, btComboKey, runBacktestFromUi,
-    closePosition, openPaperTrade, checkStops, buildCsv, historyStats, historyGroups, feeDateLabel, state, I18N
+    closePosition, openPaperTrade, checkStops, buildCsv, historyStats, historyGroups, feeDateLabel, feeBasisLabel,
+    statusLevel, loadMarket, setStatus, costHintText, state, I18N
   };
 }

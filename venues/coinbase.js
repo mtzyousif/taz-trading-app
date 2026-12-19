@@ -50,6 +50,9 @@
     takerFeePct: 1.2,
     takerFeeSource: "Coinbase Advanced, Intro 1: taker 1.20%; the official table sits behind a sign-in",
     takerFeeCheckedAt: "2026-12",
+    /* The official table sits behind a sign-in, so 1.20% is the intro tier as
+       reported, not a figure read from the table itself. */
+    takerFeeBasis: "estimated",
     docs: "https://docs.cdp.coinbase.com/exchange/reference/exchangerestapi_getproductcandles",
     homepage: "https://www.coinbase.com",
     defaultInstrument: "BTC-USD",

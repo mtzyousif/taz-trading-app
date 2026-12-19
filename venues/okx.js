@@ -45,6 +45,9 @@
     takerFeePct: 0.1,
     takerFeeSource: "OKX global fee schedule, regular user taker 0.10%",
     takerFeeCheckedAt: "2026-12-15",
+    /* Not read from the global fee page ourselves: the figure is carried over, so
+       the panel marks it as an estimate rather than a check. */
+    takerFeeBasis: "estimated",
     /* Recorded here, not shown in the app: the figure is carried from round three.
        www.okx.com/fees served us the US entity's table (regular user taker 0.35%),
        a different entity from the global venue this adapter queries. */

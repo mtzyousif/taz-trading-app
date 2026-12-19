@@ -48,6 +48,12 @@ global.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k)
 };
+const sstore = new Map();
+global.sessionStorage = {
+  getItem: (k) => (sstore.has(k) ? sstore.get(k) : null),
+  setItem: (k, v) => sstore.set(k, String(v)),
+  removeItem: (k) => sstore.delete(k)
+};
 global.window = {
   localStorage: global.localStorage,
   matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -382,6 +388,258 @@ console.log("double close");
       ok(file + " links the terms page", /data-i18n="termsLink"[^>]*href="terms\.html"|href="terms\.html"[^>]*data-i18n="termsLink"/.test(html));
     }
     ok("the testnet build ships its own terms page", fs.existsSync(path.join(__dirname, "testnet/terms.html")));
+  }
+
+
+  /* ---------- R6-1: a fee date says what kind of figure it dates ---------- */
+  console.log("fee basis");
+  {
+    const fs = require("fs");
+    const readVenue = (v) => fs.readFileSync(path.join(__dirname, "venues", v + ".js"), "utf8");
+    for (const v of ["okx", "kraken", "coinbase"]) {
+      const src = readVenue(v);
+      const basis = (src.match(/takerFeeBasis:\s*"([^"]+)"/) || [])[1];
+      const source = (src.match(/takerFeeSource:\s*"([^"]+)"/) || [])[1] || "";
+      ok(v + " declares whether its fee is verified or estimated", basis === "verified" || basis === "estimated", String(basis));
+      /* A table behind a sign-in, or an intro tier quoted from a page we could not
+         read, is not a verified figure however old the check date is. */
+      if (/sign-in|Intro \d/i.test(source)) ok(v + " is an estimate because its table was not read", basis === "estimated", basis);
+    }
+    app.state.lang = "ar";
+    ok("a verified fee reads as verified", app.feeBasisLabel("verified") === "مؤكَّد", app.feeBasisLabel("verified"));
+    ok("an estimated fee reads as an estimate", app.feeBasisLabel("estimated") === "تقديري", app.feeBasisLabel("estimated"));
+    ok("a venue that declares nothing gets no marker", app.feeBasisLabel(undefined) === "", app.feeBasisLabel(undefined));
+    app.state.lang = "en";
+    ok("English says verified", app.feeBasisLabel("verified") === "verified", app.feeBasisLabel("verified"));
+    ok("English says estimate", app.feeBasisLabel("estimated") === "estimate", app.feeBasisLabel("estimated"));
+    app.state.lang = "ar";
+
+    const coinbase = app.costHintText({ name: "Coinbase", takerFeeCheckedAt: "2026-12", takerFeeBasis: "estimated" });
+    ok("the risk panel marks an estimated fee inside the same line", coinbase.includes("ديسمبر 2026 (تقديري)"), coinbase);
+    const kraken = app.costHintText({ name: "Kraken", takerFeeCheckedAt: "2026-12", takerFeeBasis: "verified" });
+    ok("the risk panel marks a verified fee inside the same line", kraken.includes("ديسمبر 2026 (مؤكَّد)"), kraken);
+    const bare = app.costHintText({ name: "OKX", takerFeeCheckedAt: "2026-12" });
+    ok("a venue with no declared basis prints the date alone", bare.includes("ديسمبر 2026.") && !bare.includes("ديسمبر 2026 ("), bare);
+    app.state.lang = "en";
+    const en = app.costHintText({ name: "Coinbase", takerFeeCheckedAt: "2026-12", takerFeeBasis: "estimated" });
+    ok("the English line carries the marker too", en.includes("December 2026 (estimate)"), en);
+    app.state.lang = "ar";
+  }
+
+  /* ---------- R6-2: a cached reading is a notice, not a failure ---------- */
+  console.log("cached state");
+  {
+    const fs = require("fs");
+    ok("a cached reading is a notice", app.statusLevel("cachedData", true) === "notice", app.statusLevel("cachedData", true));
+    ok("a stale reading is a notice", app.statusLevel("statusStale", true) === "notice", app.statusLevel("statusStale", true));
+    ok("a fetch that failed outright stays an error", app.statusLevel("statusError", true) === "error", app.statusLevel("statusError", true));
+    ok("a successful load is neither", app.statusLevel("statusOk", false) === "ok", app.statusLevel("statusOk", false));
+    const css = fs.readFileSync(path.join(__dirname, "styles.css"), "utf8");
+    ok("the stylesheet has a notice colour for the status bar", /\.statusbar\.notice\s*\{/.test(css) && /\.statusbar\.error\s*\{/.test(css));
+
+    /* The real load path, with a venue that cannot be reached. */
+    global.window.TAZ_VENUES = {
+      dead: {
+        id: "dead", name: "Dead", takerFeePct: 0.1, takerFeeBasis: "verified",
+        fetchCandles: () => Promise.reject(new Error("network down")),
+        fetchTicker: () => Promise.resolve({ last: 100 }),
+        fetchInstruments: () => Promise.resolve([])
+      }
+    };
+    const key = "taz.candles.dead|BTC-USDT|5m";
+    app.state.venueId = "dead";
+    app.state.instId = "BTC-USDT";
+    app.state.bar = "5m";
+    app.state.positions = [];
+    app.state.candles = [];
+    app.state.lastGoodAt = 0;
+    app.state.fallbackTried = false;
+
+    sessionStorage.setItem(key, JSON.stringify({ at: Date.now() - 60000, data: series(60) }));
+    await app.loadMarket(false);
+    ok("a failed fetch with candles saved earlier shows them", app.state.statusMeta && app.state.statusMeta.key === "cachedData", JSON.stringify(app.state.statusMeta && app.state.statusMeta.key));
+    ok("the cached line is a notice, not an error", app.state.statusMeta && app.state.statusMeta.level === "notice", JSON.stringify(app.state.statusMeta));
+
+    sessionStorage.removeItem(key);
+    app.state.candles = [];
+    app.state.lastGoodAt = 0;
+    app.state.fallbackTried = true;
+    await app.loadMarket(false);
+    ok("a failed fetch with nothing to show is still an error", app.state.statusMeta && app.state.statusMeta.level === "error", JSON.stringify(app.state.statusMeta));
+    ok("and it is the failure message", app.state.statusMeta && app.state.statusMeta.key === "statusError", JSON.stringify(app.state.statusMeta && app.state.statusMeta.key));
+  }
+
+  /* ---------- R6-3: no Latin text without a translation key ---------- */
+  console.log("untranslated latin");
+  {
+    const fs = require("fs");
+    /* Terms that are meant to stay in Latin script: indicator names, tickers,
+       currencies, file formats, brands and the timeframe letters. Anything else in
+       Latin has to come from a translation key. */
+    const ALLOWED = new Set([
+      "anchored", "atr", "bollinger", "btc", "btc/usdt", "coinbase", "community", "company", "csv",
+      "d", "ema", "ema20", "ema50", "english", "h", "javascript", "kraken", "m", "macd", "mainnet",
+      "network", "okx", "pi", "pi.authenticate", "pi.init", "r", "rsi", "spot", "taz", "testnet",
+      "trading", "usd", "usdt", "utc", "vwap"
+    ]);
+    const LATIN = /[A-Za-z][A-Za-z0-9_.\/'’-]*/g;
+    /* What a person would see: interpolations, tags and attributes taken out, so
+       only the literal words that reach the screen are left. */
+    function visible(raw) {
+      let out = "";
+      let i = 0;
+      while (i < raw.length) {
+        if (raw[i] === "$" && raw[i + 1] === "{") {
+          let depth = 1;
+          i += 2;
+          while (i < raw.length && depth) {
+            if (raw[i] === "{") depth++;
+            else if (raw[i] === "}") depth--;
+            i++;
+          }
+          out += " ";
+          continue;
+        }
+        out += raw[i];
+        i++;
+      }
+      return out
+        .replace(/<[^>]*>/g, " ")
+        .replace(/<[a-zA-Z][\w:-]*/g, " ")
+        .replace(/[\w:-]+\s*=\s*("[^"]*"|'[^']*')/g, " ")
+        /* an attribute cut in half by string concatenation */
+        .replace(/[\w:-]+\s*=\s*["'][^"']*$/g, " ");
+    }
+    const words = (text) => (visible(text).match(LATIN) || []);
+    const stray = (text) => words(text)
+      .map((w) => w.toLowerCase().replace(/[.,:;!?]+$/, ""))
+      .filter((w) => w && !ALLOWED.has(w));
+
+    /* The served page: every text node outside a data-i18n element, and every
+       attribute a person can see or hear. */
+    function htmlStray(html, file) {
+      const found = [];
+      const body = html
+        .replace(/<!--[\s\S]*?-->/g, " ")
+        .replace(/<head[\s\S]*?<\/head>/gi, " ")
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ");
+      const VOID = /^(!|meta|link|br|hr|img|input|source|path|circle|line|polyline|rect|use|area|base|col|embed|param|track|wbr)\b/i;
+      const stack = [];
+      let i = 0;
+      let buf = "";
+      const flush = () => {
+        if (buf.trim() && !stack.some(Boolean)) {
+          const s = stray(buf);
+          if (s.length) found.push(file + " text " + JSON.stringify(buf.trim().slice(0, 50)) + ": " + s.join(" "));
+        }
+        buf = "";
+      };
+      while (i < body.length) {
+        if (body[i] === "<") {
+          flush();
+          const end = body.indexOf(">", i);
+          if (end < 0) break;
+          const tag = body.slice(i + 1, end);
+          if (/^\//.test(tag)) stack.pop();
+          else if (!/\/$/.test(tag) && !VOID.test(tag)) stack.push(/\bdata-i18n="/.test(tag));
+          const key = (tag.match(/\bdata-i18n-aria="([^"]+)"/) || [])[1];
+          for (const name of ["title", "placeholder", "aria-label", "alt"]) {
+            const m = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(\"([^\"]*)\"|'([^']*)')"));
+            if (!m) continue;
+            const value = m[2] !== undefined ? m[2] : m[3];
+            if (key) {
+              if (app.I18N.ar[key] !== value) found.push(file + " " + name + " " + JSON.stringify(value) + " does not equal I18N.ar." + key);
+            } else {
+              const s = stray(value);
+              if (s.length) found.push(file + " " + name + " " + JSON.stringify(value) + ": " + s.join(" "));
+            }
+          }
+          i = end + 1;
+          continue;
+        }
+        buf += body[i];
+        i++;
+      }
+      flush();
+      return found;
+    }
+
+    /* The script: any literal written straight into a text sink. A t() call is a
+       translation key, so it is not a literal and is skipped. */
+    function appStray(file) {
+      const src = fs.readFileSync(path.join(__dirname, file), "utf8");
+      const found = [];
+      const re = /\.(textContent|innerHTML|title|placeholder)\s*=\s*(?=["'`])/g;
+      let m;
+      while ((m = re.exec(src))) {
+        const q = src[re.lastIndex];
+        let i = re.lastIndex + 1;
+        let value = "";
+        while (i < src.length && src[i] !== q) {
+          if (src[i] === "\\") { value += src[i + 1]; i += 2; continue; }
+          value += src[i];
+          i++;
+        }
+        re.lastIndex = i + 1;
+        const s = stray(value);
+        if (s.length) found.push(file + " line " + (src.slice(0, m.index).split("\n").length) + ": " + s.join(" ") + " in " + JSON.stringify(value.slice(0, 50)));
+      }
+      return found;
+    }
+
+    /* The dictionary the Arabic interface is drawn from. A Latin sentence pasted
+       into it would reach the screen untranslated. */
+    function dictStray() {
+      const found = [];
+      for (const [key, value] of Object.entries(app.I18N.ar)) {
+        if (key === "dir") continue;
+        const text = typeof value === "function" ? String(value).replace(/^[^=]*=>/, " ") : value;
+        const s = stray(text);
+        if (s.length) found.push("I18N.ar." + key + ": " + s.join(" "));
+      }
+      return found;
+    }
+
+    /* The scanner has to be able to fail, or a green run proves nothing. */
+    ok("the scanner flags a new English string", htmlStray("<body><p>Beta build</p></body>", "probe").length === 1, htmlStray("<body><p>Beta build</p></body>", "probe").join(" | "));
+    ok("the scanner passes the same string once it has a key", htmlStray('<body><p data-i18n="x">نص</p></body>', "probe").length === 0);
+    ok("the scanner flags an English attribute", htmlStray('<body><select aria-label="Venue"></select></body>', "probe").length === 1);
+
+    for (const file of ["index.html", "testnet/index.html"]) {
+      const bad = htmlStray(fs.readFileSync(path.join(__dirname, file), "utf8"), file);
+      ok(file + " has no Latin text without a translation key", bad.length === 0, bad.slice(0, 5).join(" | "));
+    }
+    const sinks = appStray("app.js");
+    ok("app.js writes no untranslated literal into the page", sinks.length === 0, sinks.slice(0, 5).join(" | "));
+    const dict = dictStray();
+    ok("the Arabic dictionary holds no English prose", dict.length === 0, dict.slice(0, 5).join(" | "));
+    const missingAr = Object.keys(app.I18N.en).filter((k) => app.I18N.ar[k] === undefined);
+    const missingEn = Object.keys(app.I18N.ar).filter((k) => app.I18N.en[k] === undefined);
+    ok("every key exists in both dictionaries", missingAr.length === 0 && missingEn.length === 0, missingAr.concat(missingEn).join(","));
+    /* A misspelt key is just as visible: t() falls back to returning the key itself,
+       which is a Latin word on the screen. */
+    const calls = (fs.readFileSync(path.join(__dirname, "app.js"), "utf8").match(/\bt\(\s*"([A-Za-z0-9_]+)"/g) || [])
+      .map((x) => x.replace(/.*"([A-Za-z0-9_]+)"$/, "$1"));
+    const unknown = [...new Set(calls)].filter((k) => app.I18N.ar[k] === undefined);
+    ok("every t(\"key\") call names a key that exists", unknown.length === 0, unknown.join(","));
+  }
+
+  /* ---------- R6-4: the legal pages link to each other ---------- */
+  console.log("legal pages");
+  {
+    const fs = require("fs");
+    for (const [file, want] of [
+      ["privacy.html", "terms.html"], ["terms.html", "privacy.html"],
+      ["testnet/privacy.html", "terms.html"], ["testnet/terms.html", "privacy.html"]
+    ]) {
+      const html = fs.readFileSync(path.join(__dirname, file), "utf8");
+      ok(file + " links " + want, new RegExp("href=['\"]" + want.replace(".", "\\.") + "['\"]").test(html));
+    }
+    const readme = fs.readFileSync(path.join(__dirname, "README.md"), "utf8");
+    ok("the README no longer says Terms is missing from the footer", !/not yet from the app footer/i.test(readme));
+    ok("the README says the two legal pages link to each other", /link to each other/i.test(readme));
+    ok("CHANGES.md records this round", /round five/i.test(fs.readFileSync(path.join(__dirname, "CHANGES.md"), "utf8")));
   }
 
   /* ---------- summary ---------- */

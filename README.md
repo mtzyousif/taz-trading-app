@@ -8,7 +8,8 @@ no exchange account. Everything runs in the browser from public market data.
 - Testnet build: https://mtzyousif.github.io/testnet/ (same app code, its own `pi-config.js`, separate saved data)
 - Mirror of this build: https://mtzyousif.github.io/taz-trading-app/
 - Privacy policy: `privacy.html`, Arabic first, English below.
-- Terms of use: `terms.html`, Arabic first, English below. Linked from the Pi listing, not yet from the app footer.
+- Terms of use: `terms.html`, Arabic first, English below. Linked from the Pi listing and from the
+  app footer, and the privacy and terms pages link to each other in both builds.
 
 **This repository is the source of truth. The mtzyousif.github.io repository serves the
 deployed copy at the root**, because the Pi Developer Portal accepts only a root domain
@@ -38,7 +39,22 @@ pinned values, the close guard under a slow 300ms ticker, the mid-candle rule, t
 gapped stop, the backtest sample and break-even, and the CSV columns, plus the
 round-four groups: static fallback parity for both pages, the combination counter
 across a new candle, the fee against the stop distance, and the venue fee metadata.
-45 checks.
+
+Round five adds four groups:
+
+- **Fee basis.** Every adapter declares `takerFeeBasis`, and the risk panel prints
+  it next to the check date, so an estimated figure cannot read as a verified one.
+- **Cached state.** A failed fetch that falls back to saved candles or the last good
+  data is a notice, not an error; red is left for a fetch that failed outright. The
+  test drives the real `loadMarket` against a venue that cannot be reached.
+- **Untranslated Latin.** Both served pages, the literals `app.js` writes into the
+  page, and the Arabic dictionary are scanned for Latin words that no translation
+  key covers. A short allowlist holds the terms meant to stay English (indicator
+  names, `USDT`, `CSV`, `R`, `Pi`, the venue and brand names). It fails on any new
+  English string; two probes inside the test prove the scanner still bites.
+- **Legal pages.** `privacy.html` and `terms.html` link to each other in both builds.
+
+117 checks.
 
 CI: the workflow is in `ci/tests.yml`, ready to run `node test.js` on every push to
 `main`. It is not active yet because the token used here has no `workflow` scope to
@@ -57,10 +73,16 @@ labelled an estimate, because no venue publishes a slippage number to quote.
 | Kraken | 0.80% | Kraken Pro spot fee schedule, Tier 1 |
 | Coinbase | 1.20% | Coinbase Advanced fee tiers, intro tier (under $1K 30-day volume) |
 
-OKX's 0.10% is carried from round three and is not confirmed: on 16 December 2026
-`www.okx.com/fees` served the US entity's schedule to us, where the regular user pays
-0.35% taker, and that is a different entity from the global venue this adapter
-queries. `venues/okx.js` records that next to the number.
+Each adapter also says whether its figure is verified or an estimate, and the panel
+prints that next to the date: `verified` means it was read from the venue's own
+published table, `estimated` means it was not. Kraken's 0.80% is verified. Coinbase's
+1.20% is an estimate because its fee table sits behind a sign-in.
+
+OKX's 0.10% is carried from round three and is not confirmed, so it is marked an
+estimate too: on 16 December 2026 `www.okx.com/fees` served the US entity's schedule
+to us, where the regular user pays 0.35% taker, and that is a different entity from
+the global venue this adapter queries. `venues/okx.js` records that next to the
+number.
 
 A fee you type yourself always wins and is remembered.
 

@@ -15,19 +15,19 @@
   <meta name="twitter:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
   <meta property="og:image" content="https://mtzyousif.github.io/apple-touch-icon.png" />
   <link rel="canonical" href="https://mtzyousif.github.io/testnet/" />
-  <link rel="icon" href="favicon.svg?v=r4-4" type="image/svg+xml" />
-  <link rel="icon" href="favicon-32.png?v=r4-4" sizes="32x32" type="image/png" />
-  <link rel="icon" href="favicon-16.png?v=r4-4" sizes="16x16" type="image/png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=r4-4" />
-  <link rel="stylesheet" href="styles.css?v=r4-4" />
+  <link rel="icon" href="favicon.svg?v=r4-5" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png?v=r4-5" sizes="32x32" type="image/png" />
+  <link rel="icon" href="favicon-16.png?v=r4-5" sizes="16x16" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=r4-5" />
+  <link rel="stylesheet" href="styles.css?v=r4-5" />
   <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="skipLink">تخطَّ إلى المحتوى</a>
 
   <header class="topbar">
     <div class="brand">
-      <img class="brand-mark" src="header-mark.svg?v=r4-4" alt="" width="24" height="24" aria-hidden="true" />
+      <img class="brand-mark" src="header-mark.svg?v=r4-5" alt="" width="24" height="24" aria-hidden="true" />
       <span>Taz Trading</span>
       <span class="badge" id="dataBadge" data-i18n="dataBadgeLbl">بيانات السوق العامة</span>
       <span class="badge warn" data-i18n="paperBadge">تداول ورقي</span>
@@ -36,13 +36,13 @@
 
     <div class="controls">
       <label class="sr-only" for="venueSelect" data-i18n="venueLbl">المنصة</label>
-      <select id="venueSelect" aria-label="Venue"></select>
+      <select id="venueSelect" aria-label="المنصة" data-i18n-aria="venueLbl"></select>
 
       <label class="sr-only" for="assetSelect" data-i18n="assetLbl">الأصل</label>
-      <select id="assetSelect" aria-label="Asset"></select>
+      <select id="assetSelect" aria-label="الأصل" data-i18n-aria="assetLbl"></select>
 
       <label class="sr-only" for="timeframeSelect" data-i18n="tfLbl">الإطار الزمني</label>
-      <select id="timeframeSelect" aria-label="Timeframe">
+      <select id="timeframeSelect" aria-label="الإطار الزمني" data-i18n-aria="tfLbl">
         <option value="1m">1m</option>
         <option value="5m" selected>5m</option>
         <option value="15m">15m</option>
@@ -58,7 +58,7 @@
   </header>
 
   <noscript>
-    <div class="statusbar error">This app needs JavaScript to load market data and draw the chart. Enable JavaScript and reload.</div>
+    <div class="statusbar error" data-i18n="noscriptMsg">هذا التطبيق يحتاج JavaScript لتحميل بيانات السوق ورسم الشارت. فعّل JavaScript ثم أعد التحميل.</div>
   </noscript>
 
   <div id="statusBar" class="statusbar" role="status" aria-live="polite">
@@ -77,7 +77,7 @@
           </div>
         </div>
 
-        <div class="ind-bar" role="group" aria-label="Indicators">
+        <div class="ind-bar" role="group" aria-label="المؤشرات" data-i18n-aria="indicatorsLbl">
           <button class="ind-chip active" type="button" data-ind="ema" aria-pressed="true">EMA 20/50</button>
           <button class="ind-chip active" type="button" data-ind="vwap" aria-pressed="true">VWAP</button>
           <button class="ind-chip active" type="button" data-ind="bb" aria-pressed="true">Bollinger</button>
@@ -85,13 +85,13 @@
         </div>
 
         <div class="chart-wrap">
-          <div class="zoom-ctl" role="group" aria-label="Chart zoom" dir="ltr">
-            <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="Zoom in" data-i18n-aria="zoomIn" title="Zoom in">+</button>
-            <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="Zoom out" data-i18n-aria="zoomOut" title="Zoom out">−</button>
-            <button id="zoomResetBtn" class="zoom-btn" type="button" aria-label="Reset zoom" data-i18n-aria="zoomReset" title="Reset zoom">⟲</button>
+          <div class="zoom-ctl" role="group" aria-label="تكبير الشارت" data-i18n-aria="zoomGroupLbl" dir="ltr">
+            <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="تكبير" data-i18n-aria="zoomIn" title="تكبير">+</button>
+            <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="تصغير" data-i18n-aria="zoomOut" title="تصغير">−</button>
+            <button id="zoomResetBtn" class="zoom-btn" type="button" aria-label="إعادة ضبط التكبير" data-i18n-aria="zoomReset" title="إعادة ضبط التكبير">⟲</button>
             <span id="zoomLabel" class="zoom-label num" hidden></span>
           </div>
-          <canvas id="chartCanvas" height="390" role="img" aria-label="Price chart" aria-describedby="chartSummary"></canvas>
+          <canvas id="chartCanvas" height="390" role="img" aria-label="شارت السعر" data-i18n-aria="chartAria" aria-describedby="chartSummary"></canvas>
           <p id="chartSummary" class="sr-only"></p>
           <div id="chartMsg" class="chart-msg" hidden>
             <span id="chartMsgText"></span>
@@ -196,7 +196,7 @@
             <tbody id="histBody"></tbody>
           </table>
         </div>
-        <textarea id="csvBox" class="csv-box" hidden readonly spellcheck="false" aria-label="CSV export"></textarea>
+        <textarea id="csvBox" class="csv-box" hidden readonly spellcheck="false" aria-label="تصدير CSV" data-i18n-aria="csvBoxLbl"></textarea>
         <p id="histEmpty" class="muted small hist-empty" data-i18n="histEmpty">لا توجد صفقات مغلقة بعد. افتح صفقة من لوحة المخاطر ثم أغلقها ليظهر ناتجها هنا.</p>
         <p class="muted small" data-i18n="histNote">محفوظ في هذا المتصفح فقط. تصدير CSV يحتفظ بنسخة خارج المتصفح.</p>
       </div>
@@ -314,11 +314,11 @@
     </div>
   </div>
 
-  <script src="pi-config.js?v=r4-4" defer></script>
-  <script src="venues/registry.js?v=r4-4" defer></script>
-  <script src="venues/okx.js?v=r4-4" defer></script>
-  <script src="venues/kraken.js?v=r4-4" defer></script>
-  <script src="venues/coinbase.js?v=r4-4" defer></script>
-  <script src="app.js?v=r4-4" defer></script>
+  <script src="pi-config.js?v=r4-5" defer></script>
+  <script src="venues/registry.js?v=r4-5" defer></script>
+  <script src="venues/okx.js?v=r4-5" defer></script>
+  <script src="venues/kraken.js?v=r4-5" defer></script>
+  <script src="venues/coinbase.js?v=r4-5" defer></script>
+  <script src="app.js?v=r4-5" defer></script>
 </body>
 </html>
