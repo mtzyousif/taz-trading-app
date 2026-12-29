@@ -1,0 +1,44 @@
+Taz Trading
+Copyright (c) 2026 TazToza (github.com/mtzyousif). All rights reserved.
+
+PROPRIETARY LICENCE. ALL RIGHTS RESERVED.
+
+This repository is not open source. No permission is granted to use it, except
+for third-party components named in section 4, which stay under their own terms.
+
+1. What this licence covers
+
+The original work in this repository: the application source code, markup,
+styles, scripts and documentation, and the Taz Trading name and logo.
+
+2. No permission granted
+
+You may not use, copy, reproduce, modify, adapt, translate, merge, publish,
+distribute, sublicense, sell, rent, host, deploy or incorporate any part of this
+work into another product, in source or compiled form, for any purpose,
+commercial or otherwise, without the prior written permission of the copyright
+owner.
+
+3. Reading and forking on GitHub
+
+This repository is public. Being able to read it, or to fork it inside GitHub as
+GitHub's terms of service allow, does not grant a licence to use it. GitHub's own
+terms of service govern GitHub's hosting, display and forking of public
+repositories; this licence does not change them and does not withdraw any right
+they grant.
+
+4. Third-party components
+
+No third-party code is bundled in this repository. The apps load the Pi
+Network SDK from sdk.minepi.com at runtime, and call third-party market data
+services. Those are governed by their own terms and licences, not by this
+document.
+
+5. No warranty
+
+This work is provided as is, without warranty of any kind. The owner is not
+liable for any loss or damage arising from its use.
+
+6. Permission requests
+
+Ask the owner in writing, through github.com/mtzyousif.
